@@ -97,6 +97,11 @@ export function InsightsView({ nav }: { nav: Nav }) {
               ))}
             </div>
             <div className="weeks-axis"><span>{new Date(s.weeks[0].from).toLocaleDateString([], { month: 'short', day: 'numeric' })}</span><span>This week</span></div>
+            <div className="weeks-sum">
+              <div><b>{s.weeks.filter(w => w.n >= goal).length}<small className="muted">/12</small></b><span>weeks on goal</span></div>
+              <div><b>{Math.max(...s.weeks.map(w => w.n))}</b><span>best week</span></div>
+              <div><b>{(s.weeks.reduce((a, w) => a + w.n, 0) / 12).toFixed(1)}</b><span>avg per week</span></div>
+            </div>
           </section>
 
           <section className="panel pad">

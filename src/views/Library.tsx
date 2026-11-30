@@ -7,6 +7,7 @@ import { Button, Empty, useToast } from '../components/ui';
 import { copy, cx, timeAgo } from '../lib/util';
 import type { Nav } from '../App';
 
+const ONE: Record<LibKind, string> = { hook: 'Hook', inspo: 'Inspiration', caption: 'Caption / CTA', idea: 'Idea' };
 const KINDS: { id: LibKind; label: string; icon: IconName; placeholder: string }[] = [
   { id: 'hook', label: 'Hooks', icon: 'hook', placeholder: 'A hook that stopped your scroll…' },
   { id: 'inspo', label: 'Inspiration', icon: 'sparkle', placeholder: 'What did you like about it? Paste the link below.' },
@@ -95,7 +96,7 @@ export function LibraryView({ nav }: { nav: Nav }) {
             const k = KINDS.find(x => x.id === i.kind)!;
             return (
               <div key={i.id} className="lib-item">
-                <div className="lib-top"><span className="angle"><Icon name={k.icon} size={11} /> {k.label}</span><span className="meta">{timeAgo(i.createdAt)}</span></div>
+                <div className="lib-top"><span className="angle"><Icon name={k.icon} size={11} /> {ONE[k.id]}</span><span className="meta">{timeAgo(i.createdAt)}</span></div>
                 <p>{i.text}</p>
                 {i.url && <button className="lib-link" onClick={() => window.kova.openExternal(i.url!)}><Icon name="external" size={12} />{i.url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48)}</button>}
                 <div className="lib-actions">

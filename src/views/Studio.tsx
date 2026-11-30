@@ -76,7 +76,7 @@ export function Studio({ id, initialStep, nav, back }: { id: string; initialStep
           {STEPS.map((s, i) => (
             <button key={s.id} className={cx('rail-item', step === s.id && 'on', stepDone(card, s.id) && 'done')} onClick={() => setStep(s.id)}>
               <span className="rail-num">{stepDone(card, s.id) ? <Icon name="check" size={13} stroke={2.5} /> : i + 1}</span>
-              <span className="rail-text"><b>{s.label}</b><small>{s.blurb}</small></span>
+              <span className="rail-text"><b>{s.id === 'publish' && card.column === 'posted' ? 'Results' : s.label}</b><small>{s.id === 'publish' && card.column === 'posted' ? 'How it performed' : s.blurb}</small></span>
             </button>
           ))}
           <div className="rail-foot">
@@ -626,8 +626,8 @@ function Publish({ card, up }: SP) {
           <div className="metric-grid">
             {(['views', 'likes', 'comments', 'shares', 'saves', 'follows'] as const).map(k => (
               <label key={k} className="metric-input">
-                <span>{k === 'follows' ? 'New followers' : k[0].toUpperCase() + k.slice(1)}</span>
-                <input inputMode="numeric" value={r[k] ?? ''} placeholder="—" onChange={e => setR(k, e.target.value)} />
+                <span>{k === 'follows' ? 'Follows' : k[0].toUpperCase() + k.slice(1)}</span>
+                <input inputMode="numeric" value={r[k] !== undefined ? r[k]!.toLocaleString() : ''} placeholder="—" onChange={e => setR(k, e.target.value)} />
               </label>
             ))}
           </div>

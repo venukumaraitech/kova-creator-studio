@@ -33,3 +33,16 @@ export const toLocalInput = (ts?: number) => {
 };
 export const stripThink = (s: string) => s.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trimStart();
 export const copy = (s: string) => navigator.clipboard.writeText(s);
+
+/** Compact date for tight spaces: "Today 6 PM", "Tmrw 6 PM", "Thu 9:48 PM", "Dec 12". */
+export function shortDay(ts: number) {
+  const d = new Date(ts), now = new Date();
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(d) - day(now)) / 86400000);
+  const t = d.toLocaleTimeString([], { hour: 'numeric', minute: d.getMinutes() ? '2-digit' : undefined });
+  if (diff === 0) return `Today ${t}`;
+  if (diff === 1) return `Tmrw ${t}`;
+  if (diff > 1 && diff < 7) return `${d.toLocaleDateString([], { weekday: 'short' })} ${t}`;
+  if (diff < 0 && diff > -7) return `${d.toLocaleDateString([], { weekday: 'short' })} (late)`;
+  return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+}

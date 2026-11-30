@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon';
 import { Button, useContextMenu, useToast, type MenuItem } from '../components/ui';
 import { Teleprompter } from '../components/Teleprompter';
 import { nextAction, progress, suggestedColumn } from '../lib/next';
-import { cx, relDay } from '../lib/util';
+import { cx, relDay, shortDay } from '../lib/util';
 import type { Nav } from '../App';
 
 export function QuickAdd({ nav, placeholder = 'New idea…', column = 'idea' }: { nav: Nav; placeholder?: string; column?: Column }) {
@@ -69,11 +69,15 @@ export function CardTile({ c, nav, draggable, onMenu }: { c: Card; nav: Nav; dra
       <div className="tile-top">
         <span className={`fmt fmt-${c.format}`}>{FORMATS.find(f => f.id === c.format)!.label}</span>
         {pillar && <span className="tile-pillar" title={pillar.name}><i style={{ background: pillar.color }} />{pillar.name}</span>}
-        {c.scheduledAt && c.column !== 'posted' && <span className={cx('tile-date', late && 'late')}><Icon name="clock" size={12} />{relDay(c.scheduledAt)}</span>}
       </div>
       <b className="tile-title">{c.title}</b>
       {c.column !== 'posted' && c.column !== 'idea' && <div className="mini-progress"><span style={{ width: `${p * 100}%` }} /></div>}
-      {na && <span className="tile-next"><Icon name="arrowRight" size={12} />{na.label}</span>}
+      {na && (
+        <div className="tile-foot">
+          <span className="tile-next"><Icon name="arrowRight" size={12} />{na.label}</span>
+          {c.scheduledAt && <span className={cx('tile-date', late && 'late')} title={relDay(c.scheduledAt)}><Icon name="clock" size={12} />{shortDay(c.scheduledAt)}</span>}
+        </div>
+      )}
       {c.column === 'posted' && (c.results?.views
         ? <span className="tile-next done"><Icon name="chart" size={12} />{c.results.views.toLocaleString()} views</span>
         : <span className="tile-next attn"><Icon name="chart" size={12} />Log results</span>)}
