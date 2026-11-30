@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import type { Source } from '../lib/types';
 
 // Small, safe Markdown renderer: headings, lists, bold/italic, inline code, links, [n] citations.
@@ -27,14 +27,20 @@ function inline(text: string, sources?: Source[]): ReactNode[] {
   return out;
 }
 
-export function Markdown({ text, sources }: { text: string; sources?: Source[] }) {
+export function Markdown({ text, sources, streaming, checklist }: { text: string; sources?: Source[]; streaming?: boolean; checklist?: boolean }) {
+  const [checked, setChecked] = useState<Set<string>>(new Set());
   const lines = text.split('\n');
   const blocks: ReactNode[] = [];
   let list: { ordered: boolean; items: string[] } | null = null;
   const flush = () => {
     if (!list) return;
     const L = list.ordered ? 'ol' : 'ul';
-    blocks.push(<L key={blocks.length}>{list.items.map((it, i) => <li key={i}>{inline(it, sources)}</li>)}</L>);
+    const key = blocks.length;
+    blocks.push(<L key={key} className={checklist ? 'checks' : undefined}>{list.items.map((it, i) => {
+      if (!checklist) return <li key={i}>{inline(it, sources)}</li>;
+      const id = `${key}:${i}`; const on = checked.has(id);
+      return <li key={i} className={on ? 'done' : ''} onClick={() => setChecked(s => { const n = new Set(s); if (on) n.delete(id); else n.add(id); return n; })}><span className="cb" />{inline(it, sources)}</li>;
+    })}</L>);
     list = null;
   };
   for (const raw of lines) {
@@ -51,5 +57,5 @@ export function Markdown({ text, sources }: { text: string; sources?: Source[] }
     else { flush(); blocks.push(<p key={blocks.length}>{inline(line, sources)}</p>); }
   }
   flush();
-  return <div className="md">{blocks}</div>;
+  return <div className={streaming ? 'md streaming' : 'md'}>{blocks}</div>;
 }

@@ -1,11 +1,12 @@
 import type { Card } from './types';
 import type { IconName } from '../components/Icon';
 
-export type Step = 'research' | 'hook' | 'script' | 'captions' | 'titles' | 'repurpose' | 'publish';
+export type Step = 'research' | 'hook' | 'script' | 'shoot' | 'captions' | 'titles' | 'repurpose' | 'publish';
 export const STEPS: { id: Step; label: string; icon: IconName; blurb: string }[] = [
   { id: 'research', label: 'Research', icon: 'globe', blurb: 'Facts and sources you can trust' },
   { id: 'hook', label: 'Hook', icon: 'hook', blurb: 'The first 3 seconds' },
   { id: 'script', label: 'Script', icon: 'script', blurb: 'Written for the ear' },
+  { id: 'shoot', label: 'Shoot plan', icon: 'camera', blurb: 'Shot list and B-roll' },
   { id: 'captions', label: 'Captions', icon: 'caption', blurb: 'One per platform' },
   { id: 'titles', label: 'Title & thumbnail', icon: 'image', blurb: 'The click' },
   { id: 'repurpose', label: 'Repurpose', icon: 'repeat', blurb: 'One idea, a week of posts' },
@@ -17,6 +18,7 @@ export function stepDone(c: Card, s: Step): boolean {
     case 'research': return !!c.research?.brief;
     case 'hook': return !!c.hooks?.chosen;
     case 'script': return !!c.script?.trim();
+    case 'shoot': return !!c.shotlist;
     case 'captions': return !!c.captions && Object.values(c.captions).some(Boolean);
     case 'titles': return c.titles?.chosen !== undefined;
     case 'repurpose': return !!c.repurpose;

@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { Teleprompter } from '../components/Teleprompter';
 import { useStore } from '../lib/store';
 import { Icon } from '../components/Icon';
 import { Button, Empty } from '../components/ui';
@@ -44,6 +45,16 @@ export function Today({ nav }: { nav: Nav }) {
     .filter(c => c.scheduledAt && c.scheduledAt > Date.now() - 3600e3 && c.column !== 'posted')
     .sort((a, b) => a.scheduledAt! - b.scheduledAt!).slice(0, 5), [cards]);
 
+  const [session, setSession] = useState(false);
+  const recordable = cards.filter(c => c.column !== 'posted' && c.script?.trim()).sort((a, b) => (a.scheduledAt ?? Infinity) - (b.scheduledAt ?? Infinity));
+  const unlogged = cards.filter(c => c.column === 'posted' && !c.results?.views && c.postedAt && Date.now() - c.postedAt > 2 * 86400e3);
+  const balance = useMemo(() => {
+    const since = Date.now() - 30 * 86400e3;
+    const recent = cards.filter(c => (c.postedAt ?? c.updatedAt) > since && c.column !== 'idea');
+    return profile.pillars.map(p => ({ ...p, n: recent.filter(c => c.pillar === p.name).length }));
+  }, [cards, profile.pillars]);
+  const balTotal = balance.reduce((a, b) => a + b.n, 0);
+  const neglected = balTotal > 2 ? balance.filter(b => b.n === 0).map(b => b.name) : [];
   const goal = profile.weeklyGoal || 3;
   const pct = Math.min(1, stats.postedWeek / goal);
   const first = profile.name.split(' ')[0];
@@ -107,6 +118,19 @@ export function Today({ nav }: { nav: Nav }) {
         </section>
 
         <aside>
+          {recordable.length > 0 && (
+            <button className="record-cta" onClick={() => setSession(true)}>
+              <span className="rc-icon"><Icon name="play" size={18} /></span>
+              <span><b>Record session</b><small>{recordable.length} script{recordable.length > 1 ? 's' : ''} ready to film back-to-back in the teleprompter</small></span>
+              <Icon name="arrowRight" size={16} />
+            </button>
+          )}
+          {unlogged.length > 0 && (
+            <button className="log-cta" onClick={() => nav({ view: 'card', id: unlogged[0].id, step: 'publish' })}>
+              <Icon name="chart" size={16} />
+              <span><b>How did “{unlogged[0].title}” do?</b><small>Log views and saves so Kova learns what works for you{unlogged.length > 1 ? ` · ${unlogged.length - 1} more` : ''}</small></span>
+            </button>
+          )}
           <div className="section-head"><h2>Coming up</h2><Button size="sm" onClick={() => nav({ view: 'calendar' })}>Calendar</Button></div>
           <div className="panel">
             {upcoming.length === 0 ? <p className="muted pad">Nothing scheduled. Pick a ready post and give it a date — you'll get a spoken reminder the day before.</p> :
@@ -121,6 +145,14 @@ export function Today({ nav }: { nav: Nav }) {
                 </button>
               ))}
           </div>
+          {balance.length > 0 && (
+            <div className="panel pad balance">
+              <div className="section-head"><h2>Pillar balance</h2><span className="meta">last 30 days</span></div>
+              <div className="bal-bar">{balTotal === 0 ? <span className="bal-empty" /> : balance.filter(b => b.n).map(b => <span key={b.id} style={{ flex: b.n, background: b.color }} title={`${b.name}: ${b.n}`} />)}</div>
+              <div className="bal-legend">{balance.map(b => <span key={b.id}><i style={{ background: b.color }} />{b.name} <b>{b.n}</b></span>)}</div>
+              {neglected.length > 0 && <p className="meta bal-tip">You haven't touched <b>{neglected.join(', ')}</b> lately. <a onClick={() => nav({ view: 'ideas' })}>Get ideas →</a></p>}
+            </div>
+          )}
           {!profile.pastScripts.some(s => s.trim()) && (
             <div className="tip">
               <Icon name="sparkle" size={16} />
@@ -130,6 +162,7 @@ export function Today({ nav }: { nav: Nav }) {
           )}
         </aside>
       </div>
+      {session && <Teleprompter scripts={recordable.map(c => ({ title: c.title, text: c.script! }))} close={() => setSession(false)} />}
     </div>
   );
 }

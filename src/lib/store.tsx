@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { defaultData, type AppData, type Card, type Profile, type Settings } from './types';
+import { defaultData, type AppData, type Card, type LibItem, type Profile, type Settings } from './types';
 import { uid } from './util';
+import { setContext } from './prompts';
 
 interface Store {
   data: AppData;
@@ -15,11 +16,24 @@ interface Store {
   deleteCard(id: string): Card | undefined;
   restoreCard(c: Card): void;
   markReminded(key: string): void;
+  addLib(item: Omit<LibItem, 'id' | 'createdAt' | 'tags'> & { tags?: string[] }): LibItem;
+  updateLib(id: string, patch: Partial<LibItem>): void;
+  deleteLib(id: string): LibItem | undefined;
+  restoreLib(item: LibItem): void;
+  duplicateCard(id: string): Card | undefined;
   replaceAll(d: AppData): void;
 }
 
 const Ctx = createContext<Store>(null!);
 export const useStore = () => useContext(Ctx);
+
+export function parseCount(s: string | number | undefined): number | undefined {
+  if (s === undefined || s === '') return undefined;
+  if (typeof s === 'number') return s;
+  const m = String(s).replace(/,/g, '').match(/([\d.]+)\s*([kKmM]?)/);
+  if (!m) return undefined;
+  return Math.round(parseFloat(m[1]) * (m[2].toLowerCase() === 'k' ? 1e3 : m[2].toLowerCase() === 'm' ? 1e6 : 1));
+}
 
 function migrate(raw: AppData | null): AppData {
   const base = defaultData();
@@ -28,7 +42,13 @@ function migrate(raw: AppData | null): AppData {
     ...base, ...raw,
     profile: { ...base.profile, ...raw.profile },
     settings: { ...base.settings, ...raw.settings },
-    cards: (raw.cards || []).map(c => ({ ...c, platforms: c.platforms || [], notes: c.notes || '' })),
+    cards: (raw.cards || []).map(c => {
+      const r = c.results as unknown as Record<string, unknown> | undefined;
+      // v0.1 stored views as free text
+      const results = r && typeof r.views === 'string' ? { ...r, views: parseCount(r.views as string), note: r.note as string } : c.results;
+      return { ...c, platforms: c.platforms || [], notes: c.notes || '', results };
+    }),
+    library: raw.library || [],
     reminded: raw.reminded || {},
   };
 }
@@ -53,6 +73,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // debounced autosave + flush on close
   useEffect(() => {
     latest.current = data;
+    setContext(data);
     if (!ready) return;
     clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => window.kova.save(data), 400);
@@ -96,6 +117,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     restoreCard: c => setData(d => ({ ...d, cards: [c, ...d.cards] })),
     markReminded: key => setData(d => ({ ...d, reminded: { ...d.reminded, [key]: Date.now() } })),
     replaceAll: d => setData(migrate(d)),
+    addLib: partial => {
+      const item: LibItem = { id: uid(), createdAt: Date.now(), tags: [], ...partial };
+      setData(d => ({ ...d, library: [item, ...d.library.filter(x => !(x.kind === item.kind && x.text === item.text))] }));
+      return item;
+    },
+    updateLib: (id, patch) => setData(d => ({ ...d, library: d.library.map(x => (x.id === id ? { ...x, ...patch } : x)) })),
+    deleteLib: id => {
+      const it = data.library.find(x => x.id === id);
+      setData(d => ({ ...d, library: d.library.filter(x => x.id !== id) }));
+      return it;
+    },
+    restoreLib: it => setData(d => ({ ...d, library: [it, ...d.library] })),
+    duplicateCard: id => {
+      const src = data.cards.find(c => c.id === id);
+      if (!src) return;
+      const now = Date.now();
+      const copy: Card = { ...structuredClone(src), id: uid(), title: src.title + ' (copy)', createdAt: now, updatedAt: now, scheduledAt: undefined, postedAt: undefined, results: undefined, column: src.column === 'posted' ? 'ready' : src.column };
+      setData(d => ({ ...d, cards: [copy, ...d.cards] }));
+      return copy;
+    },
   };
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;

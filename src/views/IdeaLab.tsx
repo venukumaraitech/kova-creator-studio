@@ -5,6 +5,7 @@ import { ideasPrompt, parseIdeas } from '../lib/prompts';
 import { Icon } from '../components/Icon';
 import { Button, ErrorNote, Spinner, useToast } from '../components/ui';
 import type { Nav } from '../App';
+import { cx } from '../lib/util';
 
 const SEEDS = ['Mistakes beginners make', 'Tools I actually use', 'A myth in my niche', 'What changed this month', 'My honest story', 'X vs Y'];
 
@@ -13,13 +14,14 @@ export function IdeaLab({ nav }: { nav: Nav }) {
   const gen = useGenerate();
   const toast = useToast();
   const [seed, setSeed] = useState('');
+  const [pillar, setPillar] = useState('');
   const [added, setAdded] = useState<Record<string, string>>({});
   const ideas = parseIdeas(gen.text);
 
   const go = () => {
     const recent = data.cards.filter(c => c.column === 'posted' || c.column === 'ready').slice(0, 15).map(c => c.title);
     setAdded({});
-    gen.run(ideasPrompt(data.profile, recent, seed.trim()), { temperature: 0.95 });
+    gen.run(ideasPrompt(data.profile, recent, seed.trim(), pillar), { temperature: 0.95 });
   };
 
   return (
@@ -37,7 +39,11 @@ export function IdeaLab({ nav }: { nav: Nav }) {
           : <Button variant="primary" icon="sparkle" onClick={go}>{ideas.length ? 'New batch' : 'Suggest ideas'}</Button>}
       </div>
       <div className="chips">
-        {SEEDS.map(s => <button key={s} className="chip" onClick={() => setSeed(s)}>{s}</button>)}
+        {data.profile.pillars.length > 0 && <>
+          {data.profile.pillars.map(p => <button key={p.id} className={cx('chip', pillar === p.name && 'on')} onClick={() => setPillar(x => (x === p.name ? '' : p.name))}><i className="dot" style={{ background: p.color }} />{p.name}</button>)}
+          <span className="chip-sep" />
+        </>}
+        {SEEDS.map(s => <button key={s} className={cx('chip', seed === s && 'on')} onClick={() => setSeed(x => (x === s ? '' : s))}>{s}</button>)}
       </div>
       <ErrorNote text={gen.error} onSettings={() => nav({ view: 'settings' })} />
 
@@ -54,11 +60,11 @@ export function IdeaLab({ nav }: { nav: Nav }) {
               ) : (
                 <>
                   <Button size="sm" variant="subtle" icon="plus" onClick={() => {
-                    const c = addCard({ title: i.title, notes: [i.angle && `Angle: ${i.angle}`, i.why && `Why: ${i.why}`].filter(Boolean).join('\n') });
+                    const c = addCard({ title: i.title, pillar: pillar || undefined, notes: [i.angle && `Angle: ${i.angle}`, i.why && `Why: ${i.why}`].filter(Boolean).join('\n') });
                     setAdded(a => ({ ...a, [i.title]: c.id })); toast('Added to Ideas');
                   }}>Keep</Button>
                   <Button size="sm" icon="arrowRight" onClick={() => {
-                    const c = addCard({ title: i.title, notes: [i.angle && `Angle: ${i.angle}`, i.why && `Why: ${i.why}`].filter(Boolean).join('\n') });
+                    const c = addCard({ title: i.title, pillar: pillar || undefined, notes: [i.angle && `Angle: ${i.angle}`, i.why && `Why: ${i.why}`].filter(Boolean).join('\n') });
                     nav({ view: 'card', id: c.id, step: 'research' });
                   }}>Start now</Button>
                 </>

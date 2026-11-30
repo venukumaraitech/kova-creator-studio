@@ -1,12 +1,15 @@
 // Kova Studio — main process.
 // Owns: local data file, encrypted API keys, AI calls (streamed), web research, reminders.
-const { app, BrowserWindow, ipcMain, safeStorage, Notification, dialog, shell, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, safeStorage, Notification, dialog, shell, nativeTheme, globalShortcut, screen } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 
 const isDev = process.env.KOVA_DEV === '1';
 if (process.env.KOVA_USER_DATA) app.setPath('userData', process.env.KOVA_USER_DATA);
 let win = null;
+let captureWin = null;
+const pendingCaptures = [];
+const CAPTURE_KEY = 'CommandOrControl+Shift+Space';
 
 // ---------- storage ----------
 const dataDir = () => app.getPath('userData');
@@ -244,10 +247,20 @@ ipcMain.handle('app:info', () => ({ version: app.getVersion(), dataDir: dataDir(
 ipcMain.handle('app:open-data-folder', () => shell.openPath(dataDir()));
 
 // ---------- window ----------
+const stateFile = () => path.join(dataDir(), 'window.json');
+function loadBounds() {
+  const b = readJSON(stateFile(), null);
+  if (!b) return { width: 1440, height: 900 };
+  const visible = screen.getAllDisplays().some(d => b.x >= d.bounds.x - 50 && b.y >= d.bounds.y - 50 && b.x < d.bounds.x + d.bounds.width - 100 && b.y < d.bounds.y + d.bounds.height - 100);
+  return visible ? b : { width: b.width, height: b.height, maximized: b.maximized };
+}
+const THEMES = { dark: { bg: '#0B0B0F', sym: '#A1A1AA' }, light: { bg: '#F7F6F3', sym: '#55555F' } };
+
 function createWindow() {
   nativeTheme.themeSource = 'dark';
+  const bounds = loadBounds();
   win = new BrowserWindow({
-    width: 1440, height: 900, minWidth: 1080, minHeight: 680,
+    ...bounds, minWidth: 1080, minHeight: 680,
     backgroundColor: '#0B0B0F',
     title: 'Kova Studio',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
@@ -257,11 +270,54 @@ function createWindow() {
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true },
   });
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => { if (bounds.maximized) win.maximize(); win.show(); });
+  const saveBounds = () => { try { writeAtomic(stateFile(), JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized() })); } catch {} };
+  win.on('close', saveBounds);
+  win.webContents.on('did-finish-load', () => { while (pendingCaptures.length) win.webContents.send('capture:item', pendingCaptures.shift()); });
+  win.on('closed', () => { win = null; });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   if (isDev) win.loadURL('http://localhost:5173');
   else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
 }
+
+// ---------- quick capture ----------
+function openCapture() {
+  if (captureWin) { captureWin.show(); captureWin.focus(); return; }
+  const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  captureWin = new BrowserWindow({
+    width: 620, height: 132, x: Math.round(d.workArea.x + (d.workArea.width - 620) / 2), y: Math.round(d.workArea.y + d.workArea.height * 0.22),
+    frame: false, resizable: false, alwaysOnTop: true, skipTaskbar: true, show: false, transparent: true, hasShadow: true,
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true },
+  });
+  if (isDev) captureWin.loadURL('http://localhost:5173/#capture');
+  else captureWin.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), { hash: 'capture' });
+  captureWin.once('ready-to-show', () => { captureWin.show(); captureWin.focus(); });
+  captureWin.on('blur', () => captureWin?.hide());
+  captureWin.on('closed', () => { captureWin = null; });
+}
+ipcMain.handle('capture:submit', (_e, item) => {
+  captureWin?.hide();
+  if (win && !win.webContents.isLoading()) win.webContents.send('capture:item', item);
+  else { pendingCaptures.push(item); if (!win) createWindow(); }
+  if (Notification.isSupported()) new Notification({ title: item.kind === 'hook' ? 'Hook saved' : 'Idea captured', body: item.text.slice(0, 120), silent: true }).show();
+});
+ipcMain.handle('capture:close', () => captureWin?.hide());
+ipcMain.handle('capture:enable', (_e, on) => {
+  globalShortcut.unregister(CAPTURE_KEY);
+  if (on) return globalShortcut.register(CAPTURE_KEY, openCapture);
+  return false;
+});
+ipcMain.handle('theme:set', (_e, t) => {
+  const c = THEMES[t] || THEMES.dark;
+  nativeTheme.themeSource = t === 'light' ? 'light' : 'dark';
+  if (!win) return;
+  win.setBackgroundColor(c.bg);
+  if (process.platform !== 'darwin') { try { win.setTitleBarOverlay({ color: c.bg, symbolColor: c.sym, height: 40 }); } catch {} }
+});
+
+if (!app.requestSingleInstanceLock()) app.quit();
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
+app.on('will-quit', () => globalShortcut.unregisterAll());
 
 app.whenReady().then(() => {
   try { backupOnce(); } catch {}

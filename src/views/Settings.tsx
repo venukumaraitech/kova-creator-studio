@@ -105,6 +105,14 @@ export function SettingsView() {
       </section>
 
       <section className="panel pad">
+        <h3><Icon name="sun" size={16} /> Appearance & capture</h3>
+        <div className="setting-row"><div><b>Theme</b><span>Dark is easier on the eyes for late-night editing.</span></div>
+          <div className="segmented">{(['dark', 'light', 'system'] as const).map(t => <button key={t} className={cx(s.theme === t && 'on')} onClick={() => setSettings({ theme: t })}>{t[0].toUpperCase() + t.slice(1)}</button>)}</div></div>
+        <div className="setting-row"><div><b>Quick capture</b><span>Press <kbd className="kbd">{window.kova.platform === 'darwin' ? '⌘' : 'Ctrl'} Shift Space</kbd> anywhere — even in another app — to save an idea or hook.</span></div>
+          <Toggle label="Quick capture" on={s.quickCapture} onChange={v => setSettings({ quickCapture: v })} /></div>
+      </section>
+
+      <section className="panel pad">
         <h3><Icon name="bell" size={16} /> Reminders</h3>
         <div className="setting-row"><div><b>Posting reminders</b><span>A notification the day before and at posting time.</span></div><Toggle label="Posting reminders" on={s.reminders} onChange={v => setSettings({ reminders: v })} /></div>
         <div className="setting-row"><div><b>Spoken reminders</b><span>Say it out loud, so you notice even when you're not looking.</span></div>

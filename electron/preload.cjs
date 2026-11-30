@@ -19,4 +19,9 @@ contextBridge.exposeInMainWorld('kova', {
   importFile: () => ipcRenderer.invoke('file:import'),
   info: () => ipcRenderer.invoke('app:info'),
   openDataFolder: () => ipcRenderer.invoke('app:open-data-folder'),
+  setTheme: (t) => ipcRenderer.invoke('theme:set', t),
+  setQuickCapture: (on) => ipcRenderer.invoke('capture:enable', on),
+  submitCapture: (item) => ipcRenderer.invoke('capture:submit', item),
+  closeCapture: () => ipcRenderer.invoke('capture:close'),
+  onCapture: (cb) => { const f = (_e, d) => cb(d); ipcRenderer.on('capture:item', f); return () => ipcRenderer.off('capture:item', f); },
 });

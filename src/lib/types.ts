@@ -27,6 +27,13 @@ export const PLATFORMS: { id: Platform; label: string }[] = [
 ];
 
 export interface Source { url: string; title: string }
+export interface Pillar { id: string; name: string; color: string }
+export const PILLAR_COLORS = ['#ff8a4c', '#7aa2ff', '#4ade80', '#b08cff', '#ffb547', '#f472b6', '#2dd4bf'];
+export interface ScriptVersion { text: string; at: number; label: string }
+export interface Results { views?: number; likes?: number; comments?: number; shares?: number; saves?: number; follows?: number; note?: string }
+export type LibKind = 'hook' | 'inspo' | 'caption' | 'idea';
+export interface LibItem { id: string; kind: LibKind; text: string; url?: string; note?: string; tags: string[]; createdAt: number; fromCard?: string }
+export interface ChatMsg { role: 'user' | 'assistant'; content: string; at: number }
 export interface TitleOption { title: string; thumb: string }
 
 export interface Card {
@@ -46,7 +53,11 @@ export interface Card {
   captions?: Partial<Record<Platform, string>>;
   titles?: { options: TitleOption[]; chosen?: number };
   repurpose?: string;
-  results?: { views?: string; note?: string };
+  shotlist?: string;
+  pillar?: string;
+  scriptVersions?: ScriptVersion[];
+  chat?: ChatMsg[];
+  results?: Results;
 }
 
 export interface Profile {
@@ -61,6 +72,7 @@ export interface Profile {
   pastScripts: string[];
   platforms: Platform[];
   weeklyGoal: number;
+  pillars: Pillar[];
 }
 
 export interface Settings {
@@ -70,6 +82,8 @@ export interface Settings {
   searchProvider: 'duckduckgo' | 'tavily';
   reminders: boolean;
   voice: boolean;
+  theme: 'dark' | 'light' | 'system';
+  quickCapture: boolean;
 }
 
 export interface AppData {
@@ -78,6 +92,7 @@ export interface AppData {
   profile: Profile;
   settings: Settings;
   cards: Card[];
+  library: LibItem[];
   reminded: Record<string, number>;
 }
 
@@ -94,9 +109,10 @@ export const defaultData = (): AppData => ({
   onboarded: false,
   profile: {
     name: '', handle: '', niche: '', audience: '', tone: '', doSay: '', dontSay: '',
-    language: 'English', pastScripts: ['', '', ''], platforms: ['instagram', 'youtube'], weeklyGoal: 3,
+    language: 'English', pastScripts: ['', '', ''], platforms: ['instagram', 'youtube'], weeklyGoal: 3, pillars: [],
   },
-  settings: { baseUrl: NVIDIA_URL, model: MODEL_PRESETS[0].id, temperature: 0.75, searchProvider: 'duckduckgo', reminders: true, voice: true },
+  settings: { baseUrl: NVIDIA_URL, model: MODEL_PRESETS[0].id, temperature: 0.75, searchProvider: 'duckduckgo', reminders: true, voice: true, theme: 'dark', quickCapture: true },
   cards: [],
+  library: [],
   reminded: {},
 });

@@ -1,8 +1,25 @@
-import { FORMATS, PLATFORMS, type Card, type Platform, type Profile } from './types';
+import { FORMATS, PLATFORMS, type AppData, type Card, type Platform, type Profile } from './types';
 
 type Msg = { role: 'system' | 'user' | 'assistant'; content: string };
 
 const fmt = (c: Card) => FORMATS.find(f => f.id === c.format)!;
+
+/** What has worked for this creator, from posts they logged results for. Appended to the system prompt. */
+export function learnings(d: AppData): string {
+  const posted = d.cards.filter(c => c.column === 'posted' && c.results?.views);
+  if (posted.length < 2) return '';
+  const top = [...posted].sort((a, b) => (b.results!.views || 0) - (a.results!.views || 0)).slice(0, 3);
+  const lines = top.map(c => `- "${c.title}" (${FORMATS.find(f => f.id === c.format)!.label}, ${c.results!.views!.toLocaleString()} views)${c.hooks?.chosen ? ` — hook: "${c.hooks.chosen}"` : ''}${c.results?.note ? ` — creator's lesson: ${c.results.note}` : ''}`);
+  return `\nTheir best-performing posts so far (learn from what made these work):\n${lines.join('\n')}`;
+}
+
+let LEARN = '';
+let SAVED_HOOKS: string[] = [];
+/** Called by the app whenever data changes so every prompt includes current learnings. */
+export function setContext(d: AppData) {
+  LEARN = learnings(d);
+  SAVED_HOOKS = d.library.filter(l => l.kind === 'hook').slice(0, 8).map(l => l.text);
+}
 
 export function system(p: Profile): string {
   const past = p.pastScripts.filter(s => s.trim()).map((s, i) => `--- Past script ${i + 1} ---\n${s.trim()}`).join('\n\n');
@@ -15,25 +32,28 @@ export function system(p: Profile): string {
     p.doSay && `Words, phrases and habits they like: ${p.doSay}`,
     p.dontSay && `Never use: ${p.dontSay}`,
     `Language: ${p.language || 'English'}.`,
+    p.pillars.length > 0 && `Their content pillars: ${p.pillars.map(x => x.name).join(', ')}.`,
     past && `Here are scripts they wrote. Match this voice, rhythm and sentence length closely:\n\n${past}`,
+    LEARN,
     `Rules: no filler intros ("In today's video…", "Hey guys"), no emojis unless asked, no hashtags unless asked, no clichés like "game-changer", "unlock", "dive in", "delve", "in the ever-evolving world". Be concrete: numbers, names, examples. Short sentences. Output only what is asked — no preamble, no closing remarks.`,
   ].filter(Boolean).join('\n');
 }
 
 const ctx = (c: Card) => {
   const parts = [`Topic: ${c.title}`, `Format: ${fmt(c).label} (${fmt(c).desc})`];
+  if (c.pillar) parts.push(`Content pillar: ${c.pillar}`);
   if (c.notes.trim()) parts.push(`Creator's notes: ${c.notes.trim()}`);
   if (c.research?.brief) parts.push(`Research brief:\n${c.research.brief}`);
   if (c.hooks?.chosen) parts.push(`Chosen hook: ${c.hooks.chosen}`);
   return parts.join('\n\n');
 };
 
-export function ideasPrompt(p: Profile, recent: string[], seed: string): Msg[] {
+export function ideasPrompt(p: Profile, recent: string[], seed: string, pillar = ''): Msg[] {
   return [
     { role: 'system', content: system(p) },
     {
       role: 'user', content:
-        `Suggest 10 fresh content ideas${seed ? ` around: "${seed}"` : ' for my niche'}.\n` +
+        `Suggest 10 fresh content ideas${seed ? ` around: "${seed}"` : ' for my niche'}${pillar ? ` for my content pillar "${pillar}"` : ''}.\n` +
         (recent.length ? `Topics I've already covered (don't repeat, but build on what worked):\n- ${recent.join('\n- ')}\n` : '') +
         `Mix the angles: myth-busting, a personal story, a how-to, a comparison, a hot take, a trend reaction, a mistake to avoid.\n` +
         `Format each idea EXACTLY as one line:\nIDEA: <punchy working title> | ANGLE: <angle type> | WHY: <one sentence on why my audience would care right now>\nNo other text.`,
@@ -64,12 +84,13 @@ export function hooksPrompt(p: Profile, c: Card, extra = ''): Msg[] {
         `${ctx(c)}\n\nWrite 10 opening hooks for this ${fmt(c).label}. Each must stop the scroll in under 3 seconds when spoken aloud, sound like me, and promise something the content actually delivers. ` +
         `Vary the style: bold claim, question, number, story opener, "stop doing X", contrarian, curiosity gap, relatable pain, result-first, pattern interrupt.` +
         (extra ? `\nExtra direction: ${extra}` : '') +
+        (SAVED_HOOKS.length ? `\nHooks from my swipe file that I love (match their energy, don't copy them):\n- ${SAVED_HOOKS.join('\n- ')}` : '') +
         `\nOutput exactly 10 lines, numbered "1." to "10.", hook text only.`,
     },
   ];
 }
 
-export function scriptPrompt(p: Profile, c: Card): Msg[] {
+export function scriptPrompt(p: Profile, c: Card, structure = ''): Msg[] {
   const f = fmt(c);
   const shape: Record<string, string> = {
     reel30: 'HOOK (0–3s) → the problem → 2–3 fast value beats → payoff → one-line CTA. Mark beats with [ON SCREEN: …] text cues and [B-ROLL: …] where visuals help.',
@@ -84,6 +105,7 @@ export function scriptPrompt(p: Profile, c: Card): Msg[] {
     {
       role: 'user', content:
         `${ctx(c)}\n\nWrite the full ${f.label} script, around ${f.words} spoken words. Structure: ${shape[c.format]}\n` +
+        (structure ? `Follow this storytelling structure for the body: ${structure}.\n` : '') +
         `${c.hooks?.chosen ? 'Open with the chosen hook (you may tighten it).' : 'Open with a strong hook.'} Use facts from the research brief where relevant, keeping any [n] citations off the spoken lines (put them in brackets at the end of a line as (src n)). Write for the ear: short sentences, contractions, natural pauses.`,
     },
   ];
@@ -165,4 +187,40 @@ export function parseCaptions(text: string): Partial<Record<Platform, string>> {
     if (pl) out[pl.id] = body;
   }
   return out;
+}
+
+export function shotlistPrompt(p: Profile, c: Card): Msg[] {
+  return [
+    { role: 'system', content: system(p) },
+    {
+      role: 'user', content:
+        `${ctx(c)}\n\nScript:\n${c.script || '(no script yet)'}\n\n` +
+        `Plan the shoot for a solo creator filming on a phone. In Markdown:\n` +
+        `## Shot list\nA numbered list. Each: what's on camera (A-roll talking head or B-roll), framing (close-up / medium / screen recording / overhead), and the script line it covers.\n` +
+        `## B-roll to capture\nBullets — things to film or screen-record.\n## On-screen text\nThe exact text overlays in order.\n` +
+        `## Setup\nLocation, lighting and props in 3–5 bullets, using things a student already has.\n## Edit notes\nCuts, zooms, sound effects and music mood. Keep it practical.`,
+    },
+  ];
+}
+
+export function chatPrompt(p: Profile, c: Card, history: { role: string; content: string }[]): Msg[] {
+  const parts = [ctx(c)];
+  if (c.script) parts.push(`Current script:\n${c.script}`);
+  if (c.captions) parts.push(`Captions:\n${Object.entries(c.captions).map(([k, v]) => `${k}: ${v}`).join('\n')}`);
+  return [
+    { role: 'system', content: system(p) + `\n\nYou are helping with one specific post. Everything about it so far:\n\n${parts.join('\n\n')}\n\nAnswer briefly and concretely. When you suggest new copy, give it ready to paste.` },
+    ...history.map(m => ({ role: m.role as 'user' | 'assistant', content: m.content })),
+  ];
+}
+
+export function insightsPrompt(p: Profile, rows: string): Msg[] {
+  return [
+    { role: 'system', content: system(p) },
+    {
+      role: 'user', content:
+        `Here are my posted pieces with results:\n${rows}\n\nAct as my content strategist. In Markdown, short and specific:\n` +
+        `## What's working\n3 patterns (formats, topics, hook styles) backed by the numbers.\n## What to stop\n1–2 things.\n` +
+        `## Next 5 posts\nFive concrete ideas that double down on what works, each with a hook.`,
+    },
+  ];
 }

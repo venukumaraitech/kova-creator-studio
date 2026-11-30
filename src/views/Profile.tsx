@@ -1,8 +1,48 @@
 import { useStore } from '../lib/store';
-import { PLATFORMS } from '../lib/types';
+import { PILLAR_COLORS, PLATFORMS } from '../lib/types';
+import { useState } from 'react';
+import { Button } from '../components/ui';
+import { uid } from '../lib/util';
 import { Field } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { cx, wordCount } from '../lib/util';
+
+const PILLAR_SUGGESTIONS = ['Tutorials', 'Tool reviews', 'My story', 'Hot takes', 'Career tips', 'Behind the scenes', 'Myth-busting'];
+
+export function PillarsEditor() {
+  const { data, setProfile, updateCard } = useStore();
+  const pillars = data.profile.pillars;
+  const [name, setName] = useState('');
+  const add = (n: string) => {
+    const v = n.trim(); if (!v || pillars.some(p => p.name.toLowerCase() === v.toLowerCase()) || pillars.length >= 7) return;
+    setProfile({ pillars: [...pillars, { id: uid(), name: v, color: PILLAR_COLORS.find(c => !pillars.some(p => p.color === c)) || PILLAR_COLORS[pillars.length % PILLAR_COLORS.length] }] });
+    setName('');
+  };
+  const rename = (id: string, v: string) => {
+    const old = pillars.find(p => p.id === id)!.name;
+    setProfile({ pillars: pillars.map(p => (p.id === id ? { ...p, name: v } : p)) });
+    data.cards.filter(c => c.pillar === old).forEach(c => updateCard(c.id, { pillar: v }));
+  };
+  return (
+    <div className="pillars">
+      {pillars.map(p => (
+        <div key={p.id} className="pillar-row">
+          <i style={{ background: p.color }} />
+          <input className="input" value={p.name} onChange={e => rename(p.id, e.target.value)} />
+          <span className="meta">{data.cards.filter(c => c.pillar === p.name).length} posts</span>
+          <Button size="sm" icon="x" title="Remove" onClick={() => setProfile({ pillars: pillars.filter(x => x.id !== p.id) })} />
+        </div>
+      ))}
+      {pillars.length < 7 && (
+        <div className="key-row">
+          <input className="input" value={name} onChange={e => setName(e.target.value)} placeholder="Add a pillar, e.g. Tool reviews" onKeyDown={e => e.key === 'Enter' && add(name)} />
+          <Button onClick={() => add(name)} disabled={!name.trim()}>Add</Button>
+        </div>
+      )}
+      {pillars.length === 0 && <div className="chips">{PILLAR_SUGGESTIONS.map(s => <button key={s} className="chip" onClick={() => add(s)}>+ {s}</button>)}</div>}
+    </div>
+  );
+}
 
 export function ProfileForm({ compact }: { compact?: boolean }) {
   const { data, setProfile } = useStore();
@@ -77,6 +117,11 @@ export function ProfileView() {
         </div>
       </div>
       <section className="panel pad"><h3>About you</h3><ProfileForm /></section>
+      <section className="panel pad">
+        <h3><Icon name="pillar" size={16} /> Content pillars</h3>
+        <p className="sub small">The 3–5 themes your channel stands on. Tag posts with a pillar to keep your feed balanced and see which theme grows you fastest.</p>
+        <PillarsEditor />
+      </section>
       <section className="panel pad">
         <h3><Icon name="script" size={16} /> Your best scripts</h3>
         <p className="sub small">The AI copies the rhythm, sentence length and words from these. Use posts that performed well and sound most like you.</p>

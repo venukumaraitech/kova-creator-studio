@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useStore } from './store';
 import { FORMATS, type Card } from './types';
-import type { Nav } from '../App';
 
 export function speak(text: string) {
   try {
@@ -18,7 +17,7 @@ export function speak(text: string) {
 const kind = (c: Card) => FORMATS.find(f => f.id === c.format)!.label.replace(/^\S+\s/, '').toLowerCase();
 
 /** Checks every minute: day-before heads-up and time-to-post nudges, spoken + system notification. */
-export function useReminders(_nav: Nav) {
+export function useReminders() {
   const { data, markReminded } = useStore();
   const ref = useRef(data);
   ref.current = data;

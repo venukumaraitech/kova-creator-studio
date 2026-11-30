@@ -20,6 +20,11 @@ declare global {
       importFile(): Promise<string | null>;
       info(): Promise<{ version: string; dataDir: string; platform: string }>;
       openDataFolder(): Promise<void>;
+      setTheme(t: 'dark' | 'light'): Promise<void>;
+      setQuickCapture(on: boolean): Promise<boolean>;
+      submitCapture(i: { kind: 'idea' | 'hook'; text: string }): Promise<void>;
+      closeCapture(): Promise<void>;
+      onCapture(cb: (i: { kind: 'idea' | 'hook'; text: string }) => void): () => void;
     };
   }
 }

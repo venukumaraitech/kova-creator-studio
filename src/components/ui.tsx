@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState, type ReactNode, type ButtonHTMLAttributes } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode, type ButtonHTMLAttributes } from 'react';
 import { Icon, type IconName } from './Icon';
 import { cx, copy } from '../lib/util';
 
@@ -97,4 +97,48 @@ export function ErrorNote({ text, onSettings }: { text: string; onSettings?: () 
       {onSettings && /Settings/.test(text) && <Button size="sm" variant="subtle" onClick={onSettings}>Open Settings</Button>}
     </div>
   );
+}
+
+// ---------- menus ----------
+export type MenuItem = { label: string; icon?: IconName; danger?: boolean; run(): void } | 'sep';
+
+/** Dropdown anchored to its trigger. */
+export function Menu({ trigger, items, align = 'right' }: { trigger: (open: () => void) => ReactNode; items: MenuItem[]; align?: 'left' | 'right' }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="menu-anchor">
+      {trigger(() => setOpen(o => !o))}
+      {open && <MenuList items={items} close={() => setOpen(false)} style={{ top: 'calc(100% + 6px)', [align]: 0 }} />}
+    </span>
+  );
+}
+
+export function MenuList({ items, close, style }: { items: MenuItem[]; close(): void; style?: React.CSSProperties }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    const c = () => close();
+    window.addEventListener('keydown', k);
+    const t = setTimeout(() => window.addEventListener('mousedown', c), 0);
+    return () => { window.removeEventListener('keydown', k); window.removeEventListener('mousedown', c); clearTimeout(t); };
+  }, [close]);
+  return (
+    <div className="menu" style={style} onMouseDown={e => e.stopPropagation()} role="menu">
+      {items.map((it, i) => it === 'sep' ? <div key={i} className="menu-sep" /> : (
+        <button key={i} role="menuitem" className={cx('menu-item', it.danger && 'danger')} onClick={() => { close(); it.run(); }}>
+          {it.icon && <Icon name={it.icon} size={14} />}{it.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Right-click menu at the cursor. */
+export function useContextMenu() {
+  const [state, setState] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
+  const open = (e: React.MouseEvent, items: MenuItem[]) => {
+    e.preventDefault(); e.stopPropagation();
+    setState({ x: Math.min(e.clientX, window.innerWidth - 220), y: Math.min(e.clientY, window.innerHeight - items.length * 34 - 16), items });
+  };
+  const node = state && <MenuList items={state.items} close={() => setState(null)} style={{ position: 'fixed', left: state.x, top: state.y }} />;
+  return { open, node };
 }

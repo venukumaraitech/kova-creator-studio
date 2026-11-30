@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../lib/store';
 import { Button } from '../components/ui';
 import { cx } from '../lib/util';
-import { CardTile } from './Pipeline';
+import { CardTile, useCardMenu } from './Pipeline';
 import type { Nav } from '../App';
 
 export function CalendarView({ nav }: { nav: Nav }) {
   const { data, updateCard } = useStore();
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [over, setOver] = useState<string | null>(null);
+  const menu = useCardMenu(nav);
 
   const days = useMemo(() => {
     const start = new Date(month); start.setDate(1 - ((month.getDay() + 6) % 7));
@@ -57,7 +58,7 @@ export function CalendarView({ nav }: { nav: Nav }) {
                 <span className="cal-num">{d.getDate()}</span>
                 {(byDay[k] || []).map(c => (
                   <button key={c.id} draggable onDragStart={e => e.dataTransfer.setData('text/card', c.id)}
-                    className={`cal-item col-${c.column}`} onClick={() => nav({ view: 'card', id: c.id, step: 'publish' })} title={c.title}>
+                    className={`cal-item col-${c.column}`} onClick={() => nav({ view: 'card', id: c.id, step: 'publish' })} onContextMenu={e => menu.open(e, c)} title={c.title}>
                     <span>{new Date((c.column === 'posted' ? c.postedAt : c.scheduledAt) || 0).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>{c.title}
                   </button>
                 ))}
@@ -67,9 +68,10 @@ export function CalendarView({ nav }: { nav: Nav }) {
         </div>
         <aside className="cal-side">
           <h4>Not scheduled yet</h4>
-          {unscheduled.length === 0 ? <p className="muted">Everything in progress has a date.</p> : unscheduled.map(c => <CardTile key={c.id} c={c} nav={nav} draggable />)}
+          {unscheduled.length === 0 ? <p className="muted">Everything in progress has a date.</p> : unscheduled.map(c => <CardTile key={c.id} c={c} nav={nav} draggable onMenu={menu.open} />)}
         </aside>
       </div>
+      {menu.node}
     </div>
   );
 }
