@@ -22,7 +22,7 @@ function BarList({ rows, unit }: { rows: { label: string; value: number; sub: st
           <span className="bar-label" role="cell">{r.dot && <i style={{ background: r.dot }} />}{r.label}</span>
           <span className="bar-track" role="cell"><span className="bar-fill" style={{ width: `${(r.value / max) * 100}%` }} /></span>
           <span className="bar-val" role="cell">{fmtNum(r.value)}</span>
-          <span className="tip">{r.label}: <b>{fmtNum(r.value)}</b> {unit} · {r.sub}</span>
+          <span className="hover-tip">{r.label}: <b>{fmtNum(r.value)}</b> {unit} · {r.sub}</span>
         </div>
       ))}
     </div>
@@ -92,7 +92,7 @@ export function InsightsView({ nav }: { nav: Nav }) {
               {s.weeks.map((w, i) => (
                 <div key={i} className="week" role="row" tabIndex={0}>
                   <span className={cx('week-bar', w.n >= goal && 'hit')} style={{ height: `${(w.n / weekMax) * 100}%` }} />
-                  <span className="tip">Week of {new Date(w.from).toLocaleDateString([], { month: 'short', day: 'numeric' })}: <b>{w.n}</b> post{w.n === 1 ? '' : 's'}</span>
+                  <span className="hover-tip">Week of {new Date(w.from).toLocaleDateString([], { month: 'short', day: 'numeric' })}: <b>{w.n}</b> post{w.n === 1 ? '' : 's'}</span>
                 </div>
               ))}
             </div>

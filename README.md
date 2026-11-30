@@ -1,38 +1,50 @@
 # Kova Studio
 
-*(Working name. Change it in `src/lib/brand.ts`, plus `productName` and `appId` in `package.json`.)*
+*(Working name. To rename, change `src/lib/brand.ts` and `productName` / `appId` in `package.json`.)*
 
-A desktop workspace for content creators that takes a post from idea to posted, with AI help at every step that sounds like **you**.
+A desktop studio for content creators. It takes a post from idea to posted, helps you film it, and learns from what performs. The AI writes in **your** voice at every step.
 
-## What it does
+![Today](docs/screenshots/today.png)
 
-| Step | In the app |
+## The creator workflow
+
+| Step | What Kova does |
 |---|---|
-| **Ideas** | Capture an idea in one line from anywhere (`Ctrl/⌘ K`). **Idea Lab** suggests 10 angles from your niche and what you've already posted. |
-| **Research** | Searches the web, reads the pages and writes a short brief with **numbered citations** and source links. Paste your own links to read them first. With no sources, every claim is marked *(verify)*. |
-| **Hook** | 10 hooks in your voice with spoken length. Pick one, or write or mix your own. |
-| **Script** | Sized to the format (30s Reel ≈ 75 words … 10-min video ≈ 1,400). Live word count and speaking time. One-click refinements ("punchier", "shorter", "add a story"), free-text edits, **Undo AI change**, and a full-screen **teleprompter** for recording. |
-| **Captions** | Instagram, YouTube, LinkedIn, X and TikTok, each following that platform's rules, with character limits. |
-| **Title & thumbnail** | 6 title and thumbnail-text pairs with visual previews. |
-| **Repurpose** | One script becomes 5 clips, a LinkedIn post, an X thread, a carousel and a poll. |
+| **Capture** | `Ctrl/⌘ + Shift + Space` opens a capture bar **from any app**, so you can save a post idea or a hook the moment you see it. There's also `Ctrl/⌘ K` and the quick-add bar on Today. |
+| **Ideas** | **Idea Lab** suggests 10 angles from your niche, a chosen **content pillar**, and what you've already posted. |
+| **Research** | Searches the web, reads the pages, and writes a brief with **numbered citations** and source links. Paste your own links to have them read first. With no sources, every claim is marked *(verify)*. |
+| **Hook** | 10 AI hooks in your voice with spoken length, **24 proven hook formulas** (these work without AI), and your **swipe file**. Star any hook to save it. |
+| **Script** | Sized to the format, with a choice of storytelling structures (Problem → Solve, Story → Lesson, Myth → Truth…). Live word count and speaking time, one-click refinements, free-text edits, and **version history**. |
+| **Shoot plan** | A shot list, the B-roll to capture and the on-screen text in order, with setup and edit notes. It's a tickable checklist you can keep open while filming. |
+| **Teleprompter** | Full-screen with a 3-2-1 countdown, speed and size controls, a mirror mode and a reading guide line. **Record session** runs every finished script back-to-back. |
+| **Captions** | Instagram, YouTube, LinkedIn, X and TikTok, each following that platform's rules, with character and hashtag counts. |
+| **Title & thumbnail** | 6 pairs with visual thumbnail previews, editable in place. |
+| **Repurpose** | Clips, a LinkedIn post, an X thread, a carousel and a poll. Each clip can become **its own post** in one click. |
 | **Schedule** | Calendar with drag-to-reschedule, a pre-flight checklist, and **spoken reminders** ("Venu, tomorrow's reel is ready.") plus system notifications. |
+| **Results** | Log views, likes, comments, shares, saves and follows, and see the engagement rate. Your **best posts are fed back into every future prompt**, so drafts get closer to what works for you. |
 
 Also included:
-- **Today** dashboard: a weekly goal ring, a posting streak, and the single next action for each post.
-- **Pipeline** board: Ideas → Research → Script → Ready → Posted, with drag and drop and auto-tidy.
-- **Creator profile**: your tone, audience, words to use and avoid, and up to 3 past scripts. A *voice match* meter shows how well the AI knows you.
-- Everything is stored **locally**. API keys are encrypted by the OS keychain (`safeStorage`). A daily automatic backup is kept for 14 days, and you can export or restore a backup.
-- Export any post as Markdown.
+- **Ask Kova**: a chat on every post that knows its research, hook, script and captions.
+- **Insights**: totals, a 12-week consistency chart against your weekly goal, average views by format and by pillar, top posts, and an AI **strategist** that tells you what to double down on.
+- **Swipe file**: hooks, inspiration (with links), reusable captions and CTAs, an idea dump, plus a hook formula and script structure reference.
+- **Content pillars** with a balance view on Today and filters on the board.
+- **Pipeline** board (Ideas → Research → Script → Ready → Posted) with drag and drop, right-click actions and auto-tidy.
+- Dark, light or system theme. Full keyboard control (press `?` for the shortcuts list).
+- Everything stays **local**. API keys are encrypted by the OS. A daily automatic backup is kept for 14 days, and you can export or restore a backup.
 
-## AI
+| | |
+|---|---|
+| ![Script](docs/screenshots/script.png) | ![Shoot plan and chat](docs/screenshots/shoot-and-chat.png) |
+| ![Insights](docs/screenshots/insights.png) | ![Swipe file](docs/screenshots/swipe-file.png) |
+| ![Pipeline](docs/screenshots/pipeline.png) | ![Light theme](docs/screenshots/today-light.png) |
 
-By default the app uses NVIDIA's free hosted models (`https://integrate.api.nvidia.com/v1`):
+## AI setup (free)
 
-1. Sign in at **build.nvidia.com** (free).
-2. Open a model and click **Get API Key** (`nvapi-…`).
-3. Paste the key in onboarding or **Settings → AI**.
+1. Sign in at **build.nvidia.com**.
+2. Open any model and click **Get API Key** (`nvapi-…`).
+3. Paste the key during onboarding or in **Settings → AI**, then click **Test**.
 
-Any OpenAI-compatible endpoint works. For example, a local Ollama at `http://localhost:11434/v1` needs no key (**Settings → AI → Advanced**).
+Any OpenAI-compatible endpoint also works, for example a local Ollama at `http://localhost:11434/v1` with no key (**Settings → AI → Advanced**).
 
 Web research uses free DuckDuckGo results by default. For more reliable search, add a **Tavily** key in Settings (the free tier has 1,000 searches a month).
 
@@ -49,22 +61,23 @@ npm start          # production build, run locally
 ## Build installers
 
 ```bash
-npm run dist:win   # Windows .exe (run on Windows)
-npm run dist:mac   # macOS .dmg  (run on a Mac)
+npm run dist:win   # Windows .exe  (run on Windows)
+npm run dist:mac   # macOS .dmg   (run on a Mac)
 npm run dist:linux # Linux .AppImage
 ```
 
-Output goes to `release/`. Or push to GitHub and run the **Build installers** workflow (Actions tab) to get all three.
-
-Installers are unsigned, so Windows SmartScreen and macOS Gatekeeper will warn on first launch ("More info → Run anyway" or right-click → Open). Code signing needs paid certificates and can be added later.
+Or push to GitHub and run **Actions → Build installers** to get all three. The installers are unsigned, so Windows SmartScreen and macOS Gatekeeper will warn on first launch. Code signing can be added later.
 
 ## Project layout
 
 ```
-electron/main.cjs      window, local storage, encrypted keys, AI streaming, web research, notifications
-electron/preload.cjs   the safe bridge the UI talks to (window.kova)
-src/lib/prompts.ts     every AI prompt — tune quality here
-src/lib/next.ts        "next best action" logic
-src/views/             Today, Pipeline, Idea Lab, Studio (the 7 steps), Calendar, Profile, Settings, Onboarding
-src/styles.css         the whole design system
+electron/main.cjs        window, storage, encrypted keys, AI streaming, web research,
+                         notifications, quick-capture window, window state
+electron/preload.cjs     the safe bridge the UI talks to (window.kova)
+src/lib/prompts.ts       every AI prompt + tolerant output parsers — tune quality here
+src/lib/formulas.ts      hook formulas and script structures
+src/lib/next.ts          steps and "next best action" logic
+src/views/               Today, Pipeline, Idea Lab, Calendar, Swipe file, Insights,
+                         Studio (the 8 steps + chat), Profile, Settings, Onboarding
+src/styles.css           the design system (dark + light tokens)
 ```
