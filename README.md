@@ -20,7 +20,7 @@ A desktop studio for content creators. It takes a post from idea to posted, help
 | **Captions** | Instagram, YouTube, LinkedIn, X and TikTok, each following that platform's rules, with character and hashtag counts. |
 | **Title & thumbnail** | 6 pairs with visual thumbnail previews, editable in place. |
 | **Repurpose** | Clips, a LinkedIn post, an X thread, a carousel and a poll. Each clip can become **its own post** in one click. |
-| **Schedule** | Calendar with drag-to-reschedule, a pre-flight checklist, and **spoken reminders** ("Venu, tomorrow's reel is ready.") plus system notifications. |
+| **Schedule** | **Plan my week** spreads your unscheduled posts over the coming week at your usual posting time. A rolling Upcoming calendar with drag-to-reschedule, a pre-flight checklist, and **spoken reminders** ("Venu, tomorrow's reel is ready.") plus system notifications. |
 | **Results** | Log views, likes, comments, shares, saves and follows, and see the engagement rate. Your **best posts are fed back into every future prompt**, so drafts get closer to what works for you. |
 
 Also included:
