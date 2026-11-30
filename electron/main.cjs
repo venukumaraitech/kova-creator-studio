@@ -1,6 +1,8 @@
 // Kova Studio — main process.
 // Owns: local data file, encrypted API keys, AI calls (streamed), web research, reminders.
-const { app, BrowserWindow, ipcMain, safeStorage, Notification, dialog, shell, nativeTheme, globalShortcut, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, safeStorage, Notification, dialog, shell, nativeTheme, globalShortcut, screen, net } = require('electron');
+// Chromium's network stack: honours system proxy settings and certificates (college / office networks).
+const fetch = (...a) => net.fetch(...a);
 const path = require('node:path');
 const fs = require('node:fs');
 

@@ -70,6 +70,7 @@ export function ProfileForm({ compact }: { compact?: boolean }) {
         <div className="form-row">
           <Field label="Language"><input className="input" value={p.language} onChange={e => setProfile({ language: e.target.value })} placeholder="English, or Hinglish" /></Field>
           <Field label="Posts per week goal"><input className="input" type="number" min={1} max={21} value={p.weeklyGoal} onChange={e => setProfile({ weeklyGoal: Math.max(1, +e.target.value || 1) })} /></Field>
+          <Field label="Usual posting time" hint="Used when Kova plans your week"><input className="input" type="time" value={p.postTime} onChange={e => setProfile({ postTime: e.target.value || '18:00' })} /></Field>
         </div>
       </>}
       <Field label="Where you post">

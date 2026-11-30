@@ -73,6 +73,7 @@ export interface Profile {
   platforms: Platform[];
   weeklyGoal: number;
   pillars: Pillar[];
+  postTime: string;
 }
 
 export interface Settings {
@@ -109,7 +110,7 @@ export const defaultData = (): AppData => ({
   onboarded: false,
   profile: {
     name: '', handle: '', niche: '', audience: '', tone: '', doSay: '', dontSay: '',
-    language: 'English', pastScripts: ['', '', ''], platforms: ['instagram', 'youtube'], weeklyGoal: 3, pillars: [],
+    language: 'English', pastScripts: ['', '', ''], platforms: ['instagram', 'youtube'], weeklyGoal: 3, pillars: [], postTime: '18:00',
   },
   settings: { baseUrl: NVIDIA_URL, model: MODEL_PRESETS[0].id, temperature: 0.75, searchProvider: 'duckduckgo', reminders: true, voice: true, theme: 'dark', quickCapture: true },
   cards: [],

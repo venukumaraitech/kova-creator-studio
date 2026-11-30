@@ -31,6 +31,14 @@ export function useReminders() {
       const now = Date.now();
       const name = d.profile.name.split(' ')[0];
       for (const c of d.cards) {
+        // 2 days after posting: nudge to log results (once)
+        if (c.column === 'posted' && c.postedAt && !c.results?.views && now - c.postedAt > 2 * 86400e3 && now - c.postedAt < 14 * 86400e3) {
+          const k = `${c.id}:results`;
+          if (!d.reminded[k]) {
+            window.kova.notify({ title: 'How did it do?', body: `Log the numbers for "${c.title}" so Kova learns what works for you.` });
+            mark.current(k);
+          }
+        }
         if (!c.scheduledAt || c.column === 'posted') continue;
         const until = c.scheduledAt - now;
         const dayKey = `${c.id}:day:${c.scheduledAt}`;
