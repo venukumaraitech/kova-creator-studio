@@ -160,17 +160,32 @@ export function repurposePrompt(p: Profile, c: Card): Msg[] {
   ];
 }
 
+const cleanLine = (l: string) => l.replace(/^\s*(\d+[.):]|[-*•])\s+/, '').replace(/\*\*/g, '').replace(/^["“'](.*)["”']$/, '$1').trim();
+
+/** Numbered list → items. Falls back to bullets or plain lines if a model ignores the format. */
 export function parseNumbered(text: string): string[] {
-  return text.split('\n').map(l => l.trim()).filter(l => /^\d+[.)]\s+/.test(l))
-    .map(l => l.replace(/^\d+[.)]\s+/, '').replace(/^["“]|["”]$/g, '').trim()).filter(Boolean);
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  const numbered = lines.filter(l => /^\d+[.):]\s+/.test(l));
+  const pick = numbered.length >= 3 ? numbered
+    : lines.filter(l => /^[-*•]\s+/.test(l)).length >= 3 ? lines.filter(l => /^[-*•]\s+/.test(l))
+    : lines.filter(l => !/^#|:$/.test(l) && l.length > 8 && l.length < 220);
+  return pick.map(cleanLine).filter(Boolean);
 }
 export function parseIdeas(text: string) {
+  if (!/IDEA:/i.test(text)) return parseNumbered(text).map(t => { const [title, why] = t.split(/\s[—–-]\s|:\s/); return { title: title.trim(), angle: '', why: (why || '').trim() }; });
   return text.split('\n').filter(l => /IDEA:/i.test(l)).map(l => {
     const g = (k: string) => (l.match(new RegExp(`${k}:\\s*([^|]+)`, 'i'))?.[1] || '').trim().replace(/^\*+|\*+$/g, '');
     return { title: g('IDEA'), angle: g('ANGLE'), why: g('WHY') };
   }).filter(i => i.title);
 }
 export function parseTitles(text: string) {
+  if (!/TITLE:/i.test(text)) {
+    // fallback: "Title — THUMB" / "Title | THUMB"
+    return text.split('\n').map(cleanLine).filter(l => /\s[|—–-]\s/.test(l)).map(l => {
+      const [title, thumb] = l.split(/\s[|—–-]\s/);
+      return { title: title.trim(), thumb: (thumb || '').replace(/^thumb(nail)?( text)?:\s*/i, '').trim() };
+    }).filter(t => t.title).slice(0, 8);
+  }
   return text.split('\n').filter(l => /TITLE:/i.test(l)).map(l => ({
     title: (l.match(/TITLE:\s*([^|]+)/i)?.[1] || '').trim().replace(/^["*]+|["*]+$/g, ''),
     thumb: (l.match(/THUMB:\s*(.+)$/i)?.[1] || '').trim().replace(/^["*]+|["*]+$/g, ''),

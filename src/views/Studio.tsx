@@ -3,7 +3,7 @@ import { useStore } from '../lib/store';
 import { useGenerate } from '../lib/ai';
 import * as P from '../lib/prompts';
 import { COLUMNS, FORMATS, PLATFORMS, type Card, type Column, type Format, type Platform } from '../lib/types';
-import { STEPS, stepDone, type Step } from '../lib/next';
+import { STEPS, nextAction, stepDone, type Step } from '../lib/next';
 import { HOOK_FORMULAS, SCRIPT_STRUCTURES } from '../lib/formulas';
 import { Icon } from '../components/Icon';
 import { Markdown } from '../components/Markdown';
@@ -20,7 +20,7 @@ export function Studio({ id, initialStep, nav, back }: { id: string; initialStep
   const { data, updateCard, deleteCard, restoreCard, duplicateCard } = useStore();
   const toast = useToast();
   const card = data.cards.find(c => c.id === id);
-  const [step, setStep] = useState<Step>((initialStep as Step) || 'research');
+  const [step, setStep] = useState<Step>(() => (initialStep as Step) || (card?.column === 'posted' ? 'publish' : card ? nextAction(card)?.step : undefined) || 'research');
   const [side, setSide] = useState<'notes' | 'chat' | null>(() => (window.innerWidth < 1280 ? null : 'notes'));
   const toSettings = () => nav({ view: 'settings' });
 
@@ -217,7 +217,7 @@ function Hooks({ card, up, goNext, toSettings }: SP) {
   const { data, addLib } = useStore();
   const toast = useToast();
   const gen = useGenerate();
-  const [tab, setTab] = useState<'ai' | 'formulas' | 'swipe'>(card.hooks?.options?.length || data.settings ? 'ai' : 'ai');
+  const [tab, setTab] = useState<'ai' | 'formulas' | 'swipe'>('ai');
   const [extra, setExtra] = useState('');
   const [own, setOwn] = useState('');
   const [cat, setCat] = useState('All');
