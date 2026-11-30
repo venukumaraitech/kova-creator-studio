@@ -1,0 +1,168 @@
+import { FORMATS, PLATFORMS, type Card, type Platform, type Profile } from './types';
+
+type Msg = { role: 'system' | 'user' | 'assistant'; content: string };
+
+const fmt = (c: Card) => FORMATS.find(f => f.id === c.format)!;
+
+export function system(p: Profile): string {
+  const past = p.pastScripts.filter(s => s.trim()).map((s, i) => `--- Past script ${i + 1} ---\n${s.trim()}`).join('\n\n');
+  return [
+    `You are the creative partner of a content creator${p.name ? ` named ${p.name}` : ''}${p.handle ? ` (${p.handle})` : ''}.`,
+    `Your job: help them make content that gets watched to the end and actually helps their audience. You write like a sharp human creator, never like a corporate AI.`,
+    p.niche && `Niche: ${p.niche}`,
+    p.audience && `Audience: ${p.audience}`,
+    p.tone && `Their tone of voice: ${p.tone}`,
+    p.doSay && `Words, phrases and habits they like: ${p.doSay}`,
+    p.dontSay && `Never use: ${p.dontSay}`,
+    `Language: ${p.language || 'English'}.`,
+    past && `Here are scripts they wrote. Match this voice, rhythm and sentence length closely:\n\n${past}`,
+    `Rules: no filler intros ("In today's video…", "Hey guys"), no emojis unless asked, no hashtags unless asked, no clichés like "game-changer", "unlock", "dive in", "delve", "in the ever-evolving world". Be concrete: numbers, names, examples. Short sentences. Output only what is asked — no preamble, no closing remarks.`,
+  ].filter(Boolean).join('\n');
+}
+
+const ctx = (c: Card) => {
+  const parts = [`Topic: ${c.title}`, `Format: ${fmt(c).label} (${fmt(c).desc})`];
+  if (c.notes.trim()) parts.push(`Creator's notes: ${c.notes.trim()}`);
+  if (c.research?.brief) parts.push(`Research brief:\n${c.research.brief}`);
+  if (c.hooks?.chosen) parts.push(`Chosen hook: ${c.hooks.chosen}`);
+  return parts.join('\n\n');
+};
+
+export function ideasPrompt(p: Profile, recent: string[], seed: string): Msg[] {
+  return [
+    { role: 'system', content: system(p) },
+    {
+      role: 'user', content:
+        `Suggest 10 fresh content ideas${seed ? ` around: "${seed}"` : ' for my niche'}.\n` +
+        (recent.length ? `Topics I've already covered (don't repeat, but build on what worked):\n- ${recent.join('\n- ')}\n` : '') +
+        `Mix the angles: myth-busting, a personal story, a how-to, a comparison, a hot take, a trend reaction, a mistake to avoid.\n` +
+        `Format each idea EXACTLY as one line:\nIDEA: <punchy working title> | ANGLE: <angle type> | WHY: <one sentence on why my audience would care right now>\nNo other text.`,
+    },
+  ];
+}
+
+export function researchPrompt(p: Profile, c: Card, query: string, sources: { url: string; title: string; text: string }[]): Msg[] {
+  const src = sources.map((s, i) => `[${i + 1}] ${s.title}\nURL: ${s.url}\n${s.text.slice(0, 3500)}`).join('\n\n');
+  return [
+    { role: 'system', content: system(p) },
+    {
+      role: 'user', content:
+        `Write a research brief for a ${fmt(c).label} about: "${c.title}". Research question: "${query}".\n\n` +
+        (sources.length
+          ? `Use ONLY the sources below. Cite every fact, number or quote with its source number like [2]. If sources disagree, say so. If something important is missing, say what to verify.\n\nSOURCES:\n${src}\n\n`
+          : `No web sources were available. Write from general knowledge, and mark every specific number or claim with (verify) so the creator checks it before posting.\n\n`) +
+        `Use this structure in Markdown:\n## The one-line takeaway\n## Key facts\n(5–8 bullets, each with a citation)\n## Surprising angle\n(the thing most creators would miss)\n## Real examples\n## Watch out\n(claims that are shaky, outdated or commonly misunderstood)`,
+    },
+  ];
+}
+
+export function hooksPrompt(p: Profile, c: Card, extra = ''): Msg[] {
+  return [
+    { role: 'system', content: system(p) },
+    {
+      role: 'user', content:
+        `${ctx(c)}\n\nWrite 10 opening hooks for this ${fmt(c).label}. Each must stop the scroll in under 3 seconds when spoken aloud, sound like me, and promise something the content actually delivers. ` +
+        `Vary the style: bold claim, question, number, story opener, "stop doing X", contrarian, curiosity gap, relatable pain, result-first, pattern interrupt.` +
+        (extra ? `\nExtra direction: ${extra}` : '') +
+        `\nOutput exactly 10 lines, numbered "1." to "10.", hook text only.`,
+    },
+  ];
+}
+
+export function scriptPrompt(p: Profile, c: Card): Msg[] {
+  const f = fmt(c);
+  const shape: Record<string, string> = {
+    reel30: 'HOOK (0–3s) → the problem → 2–3 fast value beats → payoff → one-line CTA. Mark beats with [ON SCREEN: …] text cues and [B-ROLL: …] where visuals help.',
+    short60: 'HOOK (0–3s) → context → 3 value beats → payoff/twist → CTA. Add [ON SCREEN: …] and [B-ROLL: …] cues.',
+    yt10: 'Cold open hook (first 30s with a promise and a loop) → intro of stakes → 4–6 sections with headers and timestamps → re-hooks between sections → recap → CTA. Add [B-ROLL: …] cues and [CUT] marks.',
+    carousel: 'Slide 1: hook. Slides 2–8: one idea per slide, max 25 words each. Final slide: CTA. Label each "SLIDE n:".',
+    linkedin: 'A 2-line hook before the "see more" fold, then short paragraphs with white space, a personal angle, a concrete lesson, and a question to drive comments.',
+    thread: 'Post 1 is the hook. 6–9 posts, each under 270 characters, numbered "1/". Final post: summary and CTA.',
+  };
+  return [
+    { role: 'system', content: system(p) },
+    {
+      role: 'user', content:
+        `${ctx(c)}\n\nWrite the full ${f.label} script, around ${f.words} spoken words. Structure: ${shape[c.format]}\n` +
+        `${c.hooks?.chosen ? 'Open with the chosen hook (you may tighten it).' : 'Open with a strong hook.'} Use facts from the research brief where relevant, keeping any [n] citations off the spoken lines (put them in brackets at the end of a line as (src n)). Write for the ear: short sentences, contractions, natural pauses.`,
+    },
+  ];
+}
+
+export function refinePrompt(p: Profile, c: Card, current: string, instruction: string): Msg[] {
+  return [
+    { role: 'system', content: system(p) },
+    { role: 'user', content: `${ctx(c)}\n\nHere is the current script:\n\n${current}\n\nRewrite it with this change: ${instruction}.\nKeep what already works. Return the full rewritten script only.` },
+  ];
+}
+
+export function captionsPrompt(p: Profile, c: Card, platforms: Platform[]): Msg[] {
+  const rules: Record<Platform, string> = {
+    instagram: 'first line is a hook that works without the video; 3–6 short lines; a save/share CTA; then 5–8 targeted hashtags on the last line (mix of broad and niche).',
+    youtube: 'description: 2 keyword-rich opening lines, a 3-bullet "In this video", a CTA to subscribe, then 3–5 hashtags.',
+    linkedin: 'a professional-but-human post: 2-line hook, a short insight, a takeaway list, a question for comments, max 3 hashtags.',
+    x: 'one post under 270 characters with a hook and no more than 1 hashtag.',
+    tiktok: 'one punchy line plus 3–5 hashtags, under 150 characters.',
+  };
+  const list = platforms.map(pl => `### ${PLATFORMS.find(x => x.id === pl)!.label}\nRules: ${rules[pl]}`).join('\n');
+  return [
+    { role: 'system', content: system(p) },
+    {
+      role: 'user', content:
+        `${ctx(c)}\n${c.script ? `\nScript:\n${c.script}\n` : ''}\nWrite a caption for each platform below. Emojis are allowed here, sparingly. ` +
+        `Output each one under its exact heading line ("### Instagram" etc.) and nothing else.\n\n${list}`,
+    },
+  ];
+}
+
+export function titlesPrompt(p: Profile, c: Card): Msg[] {
+  return [
+    { role: 'system', content: system(p) },
+    {
+      role: 'user', content:
+        `${ctx(c)}\n${c.script ? `\nScript:\n${c.script.slice(0, 3000)}\n` : ''}\nGive 6 title + thumbnail-text pairs. Titles: under 60 characters, curiosity + clear payoff, no clickbait that the content doesn't deliver. ` +
+        `Thumbnail text: 2–4 words, BIG idea, must NOT repeat the title.\nOutput exactly 6 lines in this format:\nTITLE: <title> | THUMB: <thumbnail text>`,
+    },
+  ];
+}
+
+export function repurposePrompt(p: Profile, c: Card): Msg[] {
+  return [
+    { role: 'system', content: system(p) },
+    {
+      role: 'user', content:
+        `${ctx(c)}\n\nSource script:\n${c.script || '(no script yet — use the research brief)'}\n\n` +
+        `Turn this into a week of content. In Markdown:\n## 5 Short clips\nFor each: a hook line, the 20–40s idea, and which part of the source it comes from.\n` +
+        `## LinkedIn post\nReady to paste.\n## X thread\n5–7 numbered posts.\n## Carousel outline\n7 slides, one line each.\n## Community post / Story poll\nOne question that sparks replies.`,
+    },
+  ];
+}
+
+export function parseNumbered(text: string): string[] {
+  return text.split('\n').map(l => l.trim()).filter(l => /^\d+[.)]\s+/.test(l))
+    .map(l => l.replace(/^\d+[.)]\s+/, '').replace(/^["“]|["”]$/g, '').trim()).filter(Boolean);
+}
+export function parseIdeas(text: string) {
+  return text.split('\n').filter(l => /IDEA:/i.test(l)).map(l => {
+    const g = (k: string) => (l.match(new RegExp(`${k}:\\s*([^|]+)`, 'i'))?.[1] || '').trim().replace(/^\*+|\*+$/g, '');
+    return { title: g('IDEA'), angle: g('ANGLE'), why: g('WHY') };
+  }).filter(i => i.title);
+}
+export function parseTitles(text: string) {
+  return text.split('\n').filter(l => /TITLE:/i.test(l)).map(l => ({
+    title: (l.match(/TITLE:\s*([^|]+)/i)?.[1] || '').trim().replace(/^["*]+|["*]+$/g, ''),
+    thumb: (l.match(/THUMB:\s*(.+)$/i)?.[1] || '').trim().replace(/^["*]+|["*]+$/g, ''),
+  })).filter(t => t.title);
+}
+export function parseCaptions(text: string): Partial<Record<Platform, string>> {
+  const out: Partial<Record<Platform, string>> = {};
+  const parts = text.split(/^#{2,3}\s*/m).slice(1);
+  for (const part of parts) {
+    const nl = part.indexOf('\n');
+    const head = part.slice(0, nl).trim().toLowerCase();
+    const body = part.slice(nl + 1).replace(/^Rules:.*$/im, '').trim();
+    const pl = PLATFORMS.find(p => head.startsWith(p.label.toLowerCase()) || (p.id === 'x' && /^(x|twitter)/.test(head)));
+    if (pl) out[pl.id] = body;
+  }
+  return out;
+}
