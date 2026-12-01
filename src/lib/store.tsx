@@ -41,8 +41,12 @@ function migrate(raw: AppData | null): AppData {
   if (!raw) return base;
   return {
     ...base, ...raw,
-    profile: { ...base.profile, ...raw.profile },
-    settings: { ...base.settings, ...raw.settings },
+    profile: { ...base.profile, ...raw.profile, style: { ...base.profile.style, ...(raw.profile?.style || {}) } },
+    settings: {
+      ...base.settings, ...raw.settings, team: { ...base.settings.team, ...(raw.settings?.team || {}) },
+      // v0.6: the new Pop look is the default once; after that the creator's choice sticks
+      ...(raw.settings && !raw.settings.popTheme ? { theme: 'light' as const, popTheme: true } : {}),
+    },
     cards: (raw.cards || []).map(c => {
       const r = c.results as unknown as Record<string, unknown> | undefined;
       // v0.1 stored views as free text

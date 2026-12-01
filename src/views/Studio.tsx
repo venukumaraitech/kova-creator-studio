@@ -10,6 +10,9 @@ import { Markdown } from '../components/Markdown';
 import { Button, CopyButton, ErrorNote, Menu, Spinner, useToast } from '../components/ui';
 import { Teleprompter } from '../components/Teleprompter';
 import { ResultsFromShot } from '../components/ScreenshotImport';
+import { CompareHooks } from '../components/CompareHooks';
+import { FocusMode } from '../components/FocusMode';
+import { Mascot } from '../components/Mascot';
 import { cx, fmtDuration, speakSeconds, timeAgo, toLocalInput, uid, wordCount } from '../lib/util';
 import { packageMd, slug } from '../lib/exporter';
 import type { Nav } from '../App';
@@ -24,6 +27,7 @@ export function Studio({ id, initialStep, nav, back }: { id: string; initialStep
   const [step, setStep] = useState<Step>(() => (initialStep as Step) || (card?.column === 'posted' ? 'publish' : card ? nextAction(card)?.step : undefined) || 'research');
   const [side, setSide] = useState<'notes' | 'chat' | null>(() => (window.innerWidth < 1280 ? null : 'notes'));
   const toSettings = () => nav({ view: 'settings' });
+  const [focusing, setFocusing] = useState(false);
 
   // Alt+↑/↓ moves between steps
   useEffect(() => {
@@ -60,6 +64,7 @@ export function Studio({ id, initialStep, nav, back }: { id: string; initialStep
         <select className={`select-pill col-${card.column}`} value={card.column} onChange={e => up({ column: e.target.value as Column })} aria-label="Stage">
           {COLUMNS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
         </select>
+        <Button icon="target" onClick={() => setFocusing(true)} title="Focus mode: just you and the script">Focus</Button>
         <div className="seg-icons">
           <button className={cx(side === 'notes' && 'on')} title="Notes" onClick={() => setSide(s => (s === 'notes' ? null : 'notes'))}><Icon name="edit" size={15} /></button>
           <button className={cx(side === 'chat' && 'on')} title="Ask Kova about this post" onClick={() => setSide(s => (s === 'chat' ? null : 'chat'))}><Icon name="chat" size={15} /></button>
@@ -105,6 +110,7 @@ export function Studio({ id, initialStep, nav, back }: { id: string; initialStep
         )}
         {side === 'chat' && <Chat card={card} up={up} close={() => setSide(null)} toSettings={toSettings} />}
       </div>
+      {focusing && <FocusMode cardId={card.id} close={() => setFocusing(false)} />}
     </div>
   );
 }
@@ -149,7 +155,7 @@ function Research({ card, up, goNext, toSettings }: SP) {
       if (!r.ok || !sources.length) note = "Web search came back empty, so this brief uses the model's own knowledge. Check anything marked (verify).";
       setPhase(sources.length ? `Writing the brief from ${sources.length} sources…` : 'Writing the brief…');
     } else setPhase('Writing the brief…');
-    const out = await gen.run(P.researchPrompt(data.profile, card, query, sources), { temperature: 0.3, maxTokens: 1600 });
+    const out = await gen.run(P.researchPrompt(data.profile, card, query, sources), { job: 'think', maxTokens: 1600 });
     if (out) {
       up(c => ({ research: { query, brief: out, sources: sources.map(s => ({ url: s.url, title: s.title })), at: Date.now() }, ...atLeast(c, 'research') }));
       setPhase(note);
@@ -222,6 +228,7 @@ function Hooks({ card, up, goNext, toSettings }: SP) {
   const [extra, setExtra] = useState('');
   const [own, setOwn] = useState('');
   const [cat, setCat] = useState('All');
+  const [comparing, setComparing] = useState(false);
   const ownRef = useRef<HTMLInputElement>(null);
   const options = gen.busy || gen.text ? P.parseNumbered(gen.text) : card.hooks?.options || [];
   const saved = data.library.filter(l => l.kind === 'hook');
@@ -229,7 +236,7 @@ function Hooks({ card, up, goNext, toSettings }: SP) {
 
   const run = async () => {
     setTab('ai');
-    const out = await gen.run(P.hooksPrompt(data.profile, card, extra), { temperature: 0.95, maxTokens: 900 });
+    const out = await gen.run(P.hooksPrompt(data.profile, card, extra), { job: 'write', boost: 0.15, maxTokens: 900 });
     if (out) up(c => ({ hooks: { options: P.parseNumbered(out), chosen: c.hooks?.chosen } }));
   };
   const choose = (h: string) => up(c => ({ hooks: { options: c.hooks?.options || options, chosen: h }, ...atLeast(c, 'script') }));
@@ -239,8 +246,10 @@ function Hooks({ card, up, goNext, toSettings }: SP) {
   return (
     <div className="step">
       <StepHead title="Hook" sub="The first 3 seconds decide everything. Pick one, mix two, or write your own.">
+        {!gen.busy && <Button icon="board" onClick={() => setComparing(c => !c)} title="Write hooks with two models side by side">Compare</Button>}
         <GenButton busy={gen.busy} onStop={gen.cancel} onRun={run} label={options.length ? '10 more' : 'Write 10 hooks'} />
       </StepHead>
+      {comparing && <CompareHooks card={card} onChoose={choose} close={() => setComparing(false)} />}
       <div className="subtabs">
         <button className={cx(tab === 'ai' && 'on')} onClick={() => setTab('ai')}><Icon name="sparkle" size={13} />AI hooks{options.length > 0 && <em>{options.length}</em>}</button>
         <button className={cx(tab === 'formulas' && 'on')} onClick={() => setTab('formulas')}><Icon name="wand" size={13} />Formulas<em>{HOOK_FORMULAS.length}</em></button>
@@ -396,7 +405,7 @@ function Shoot({ card, up, goNext, toSettings }: SP) {
   const gen = useGenerate();
   const [editing, setEditing] = useState(false);
   const text = gen.busy || gen.text ? gen.text : card.shotlist || '';
-  const run = async () => { const out = await gen.run(P.shotlistPrompt(data.profile, card), { temperature: 0.5, maxTokens: 1500 }); if (out) up({ shotlist: out }); };
+  const run = async () => { const out = await gen.run(P.shotlistPrompt(data.profile, card), { job: 'think', boost: 0.2, maxTokens: 1500 }); if (out) up({ shotlist: out }); };
   return (
     <div className="step">
       <StepHead title="Shoot plan" sub="Walk into recording knowing every shot, every B-roll clip and every text overlay.">
@@ -483,7 +492,7 @@ function Titles({ card, up, goNext, toSettings }: SP) {
   const gen = useGenerate();
   const options = gen.busy || gen.text ? P.parseTitles(gen.text) : card.titles?.options || [];
   const run = async () => {
-    const out = await gen.run(P.titlesPrompt(data.profile, card), { temperature: 0.9, maxTokens: 700 });
+    const out = await gen.run(P.titlesPrompt(data.profile, card), { job: 'write', boost: 0.1, maxTokens: 700 });
     if (out) up({ titles: { options: P.parseTitles(out) } });
   };
   const chosen = card.titles?.chosen;
@@ -624,6 +633,9 @@ function Publish({ card, up }: SP) {
         </div>
       ) : (
         <>
+          {card.postedAt && Date.now() - card.postedAt < 36 * 3600e3 && !r.views && (
+            <div className="posted-cheer"><Mascot mood="party" size={86} /><div><b>It's live! 🎉</b><p>Come back in about 2 days, screenshot the insights and drop them here. That's how Kova learns what works for you.</p></div></div>
+          )}
           <ResultsFromShot card={card} onSaved={() => {}} />
           <div className="metric-grid">
             {(['views', 'reach', 'likes', 'comments', 'shares', 'saves', 'follows'] as const).map(k => (
@@ -659,7 +671,7 @@ function Chat({ card, up, close, toSettings }: { card: Card; up: SP['up']; close
     if (!text.trim() || gen.busy) return;
     const next = [...msgs, { role: 'user' as const, content: text.trim(), at: Date.now() }];
     up({ chat: next }); setQ('');
-    const out = await gen.run(P.chatPrompt(data.profile, card, next.slice(-12)), { maxTokens: 900 });
+    const out = await gen.run(P.chatPrompt(data.profile, card, next.slice(-12)), { job: 'chat', maxTokens: 900 });
     if (out) up(c => ({ chat: [...(c.chat || []), { role: 'assistant', content: out, at: Date.now() }] }));
   };
   return (

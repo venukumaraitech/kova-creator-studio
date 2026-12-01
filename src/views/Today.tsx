@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Teleprompter } from '../components/Teleprompter';
+import { FocusMode } from '../components/FocusMode';
+import { Mascot } from '../components/Mascot';
 import { useStore } from '../lib/store';
 import { Icon } from '../components/Icon';
 import { Button, Empty } from '../components/ui';
@@ -39,13 +41,14 @@ export function Today({ nav }: { nav: Nav }) {
   const focus = useMemo(() => cards
     .filter(c => c.column !== 'posted')
     .sort((a, b) => (a.scheduledAt ?? Infinity) - (b.scheduledAt ?? Infinity) || b.updatedAt - a.updatedAt)
-    .slice(0, 4), [cards]);
+    .slice(0, 5), [cards]);
 
   const upcoming = useMemo(() => cards
     .filter(c => c.scheduledAt && c.scheduledAt > Date.now() - 3600e3 && c.column !== 'posted')
     .sort((a, b) => a.scheduledAt! - b.scheduledAt!).slice(0, 5), [cards]);
 
   const [session, setSession] = useState(false);
+  const [focusing, setFocusing] = useState<string | null>(null);
   const recordable = cards.filter(c => c.column !== 'posted' && c.script?.trim()).sort((a, b) => (a.scheduledAt ?? Infinity) - (b.scheduledAt ?? Infinity));
   const unlogged = cards.filter(c => c.column === 'posted' && !c.results?.views && c.postedAt && Date.now() - c.postedAt > 2 * 86400e3);
   const balance = useMemo(() => {
@@ -73,6 +76,24 @@ export function Today({ nav }: { nav: Nav }) {
         <QuickAdd nav={nav} placeholder="Capture an idea before it's gone…" />
       </header>
 
+      {focus[0] && (() => {
+        const c = focus[0], na = nextAction(c)!;
+        return (
+          <section className="focus-hero">
+            <Mascot mood="wave" size={118} />
+            <div>
+              <span className="fh-label">Your one thing right now</span>
+              <h2>{na.label}: {c.title}</h2>
+              <p>{FORMATS.find(f => f.id === c.format)!.label}{c.scheduledAt ? ` · posting ${relDay(c.scheduledAt).toLowerCase()}` : ''} · {Math.round(progress(c) * 100)}% done. Close every other tab — just this.</p>
+            </div>
+            <div className="fh-actions">
+              <Button variant="primary" size="lg" icon="target" onClick={() => setFocusing(c.id)}>Start focus session</Button>
+              <Button icon="arrowRight" onClick={() => nav({ view: 'card', id: c.id, step: na.step })}>Open post</Button>
+            </div>
+          </section>
+        );
+      })()}
+
       <section className="stat-row">
         <div className="stat goal">
           <svg viewBox="0 0 44 44" className="ring">
@@ -89,13 +110,15 @@ export function Today({ nav }: { nav: Nav }) {
 
       <div className="today-grid">
         <section>
-          <div className="section-head"><h2>Continue where you left off</h2></div>
+          <div className="section-head"><h2>{focus.length > 1 ? 'Up next' : 'Continue where you left off'}</h2></div>
           {focus.length === 0 ? (
-            <Empty icon="sparkle" title="Your studio is empty" body="Add an idea above, or let the Idea Lab suggest ten angles from your niche."
+            <Empty icon="sparkle" mood="think" title="Your studio is empty" body="Add an idea above, or let the Idea Lab suggest ten angles from your niche."
               action={<Button variant="primary" icon="bulb" onClick={() => nav({ view: 'ideas' })}>Open Idea Lab</Button>} />
+          ) : focus.length === 1 ? (
+            <div className="hint-card"><Icon name="sparkle" size={16} /><p>That's your only post in progress. Add another idea above so you never run dry.</p></div>
           ) : (
             <div className="focus-list">
-              {focus.map(c => {
+              {focus.slice(1).map(c => {
                 const na = nextAction(c)!;
                 const step = STEPS.find(s => s.id === na.step)!;
                 return (
@@ -162,6 +185,7 @@ export function Today({ nav }: { nav: Nav }) {
           )}
         </aside>
       </div>
+      {focusing && <FocusMode cardId={focusing} close={() => setFocusing(null)} />}
       {session && <Teleprompter scripts={recordable.map(c => ({ title: c.title, text: c.script! }))} close={() => setSession(false)} />}
     </div>
   );

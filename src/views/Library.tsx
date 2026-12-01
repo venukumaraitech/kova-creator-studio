@@ -88,7 +88,7 @@ export function LibraryView({ nav }: { nav: Nav }) {
           </div>
         </>
       ) : items.length === 0 ? (
-        <Empty icon="star" title={data.library.length ? 'Nothing matches' : 'Your swipe file is empty'}
+        <Empty icon="star" mood="think" title={data.library.length ? 'Nothing matches' : 'Your swipe file is empty'}
           body={data.library.length ? 'Try another search or tab.' : 'Save hooks and posts that catch your eye. Star AI hooks you like in any post and they land here too.'} />
       ) : (
         <div className="lib-grid">

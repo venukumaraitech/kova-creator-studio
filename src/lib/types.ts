@@ -26,6 +26,7 @@ export const PLATFORMS: { id: Platform; label: string }[] = [
   { id: 'tiktok', label: 'TikTok' },
 ];
 
+export type LangPreset = 'English' | 'Hinglish' | 'Tenglish' | 'Tanglish' | 'Custom';
 export interface Source { url: string; title: string }
 export interface Pillar { id: string; name: string; color: string }
 export const PILLAR_COLORS = ['#ff8a4c', '#7aa2ff', '#4ade80', '#b08cff', '#ffb547', '#f472b6', '#2dd4bf'];
@@ -74,6 +75,7 @@ export interface Profile {
   weeklyGoal: number;
   pillars: Pillar[];
   postTime: string;
+  style: { lang: LangPreset; emoji: 'none' | 'some' | 'lots'; spice: 'safe' | 'bold' | 'spicy'; rules: string };
 }
 
 export interface Settings {
@@ -84,7 +86,10 @@ export interface Settings {
   reminders: boolean;
   voice: boolean;
   theme: 'dark' | 'light' | 'system';
+  popTheme?: boolean;
   visionModel: string;
+  team: Record<'write' | 'think' | 'eyes' | 'chat', { model: string; creativity: number }>;
+  modelCache?: { ids: string[]; at: number };
   quickCapture: boolean;
 }
 
@@ -116,9 +121,10 @@ export const defaultData = (): AppData => ({
   onboarded: false,
   profile: {
     name: '', handle: '', niche: '', audience: '', tone: '', doSay: '', dontSay: '',
-    language: 'English', pastScripts: ['', '', ''], platforms: ['instagram', 'youtube'], weeklyGoal: 3, pillars: [], postTime: '18:00',
+    language: 'English', pastScripts: ['', '', ''], platforms: ['instagram', 'youtube'], weeklyGoal: 3, pillars: [], postTime: '18:00', style: { lang: 'English', emoji: 'some', spice: 'bold', rules: '' },
   },
-  settings: { baseUrl: NVIDIA_URL, model: MODEL_PRESETS[0].id, temperature: 0.75, searchProvider: 'duckduckgo', reminders: true, voice: true, theme: 'dark', quickCapture: true, visionModel: 'meta/llama-3.2-90b-vision-instruct' },
+  settings: { baseUrl: NVIDIA_URL, model: MODEL_PRESETS[0].id, temperature: 0.75, searchProvider: 'duckduckgo', reminders: true, voice: true, theme: 'light', popTheme: true, quickCapture: true, visionModel: 'meta/llama-3.2-90b-vision-instruct',
+    team: { write: { model: 'auto', creativity: 0.8 }, think: { model: 'auto', creativity: 0.3 }, chat: { model: 'auto', creativity: 0.6 }, eyes: { model: 'auto', creativity: 0 } } },
   cards: [],
   library: [],
   reminded: {},

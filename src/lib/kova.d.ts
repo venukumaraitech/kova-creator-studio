@@ -14,6 +14,7 @@ declare global {
       setSecrets(p: { aiKey?: string; searchKey?: string }): Promise<boolean>;
       chat(r: { id: string; baseUrl: string; model: string; messages: { role: string; content: string }[]; temperature?: number; maxTokens?: number }): Promise<{ ok: boolean; text?: string; error?: string }>;
       cancel(id: string): Promise<boolean>;
+      models(r: { baseUrl: string }): Promise<{ ok: boolean; ids?: string[]; error?: string }>;
       vision(r: { baseUrl: string; model: string; prompt: string; image: string }): Promise<{ ok: boolean; text?: string; error?: string }>;
       testAI(c: { baseUrl: string; model: string }): Promise<{ ok: boolean; error?: string }>;
       onChunk(cb: (d: { id: string; delta: string }) => void): () => void;

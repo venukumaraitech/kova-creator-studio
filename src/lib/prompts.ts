@@ -21,6 +21,42 @@ export function setContext(d: AppData) {
   SAVED_HOOKS = d.library.filter(l => l.kind === 'hook').slice(0, 8).map(l => l.text);
 }
 
+/** Code-mixed language styles creators actually speak. Written in Roman script. */
+export const LANG_RULES: Record<string, string> = {
+  Hinglish: `Write in Hinglish: Hindi mixed with English, ONLY in Roman (English) letters, the way young Indian creators talk on Reels and YouTube.
+- Hindi sentence flow and verbs, English for nouns, tech words, brand names and numbers. Good: "Ye 3 AI tools main daily use karta hoon, aapka half time bach jayega." Avoid formal/shuddh Hindi.
+- Consistent casual spellings: hai, hoon, kar lo, matlab, sach bolun toh, simple si baat hai.
+- Address the viewer as "aap" unless the tone is clearly friend-to-friend ("tum", "bhai").
+- Never translate brand names or everyday English words (exam, project, resume, salary).
+- CTAs like "Save kar lo, exam se pehle kaam aayega." / "Follow karo, aur aise tips ke liye."`,
+  Tenglish: `Write in Tenglish: Telugu mixed with English, ONLY in Roman (English) letters, the way young Telugu creators in Hyderabad and Vijayawada talk on Reels and YouTube.
+- Telugu sentence flow and verbs, English for nouns, tech words, brand names and numbers. Good: "Ee 3 AI tools nenu daily use chestha, mee time half save avtundi." Avoid formal textbook Telugu.
+- Spell Telugu phonetically and consistently, no symbols: chestha, chesko, avtundi, ante, asalu, inka, kada, chudandi, cheppali.
+- Address the viewer as "meeru". Use "nuvvu", "ra" or "mama" only for a clearly casual, friend-to-friend tone.
+- Natural fillers: "asalu", "nijam cheppali ante", "simple ga cheppali ante".
+- Never translate brand names or everyday English words (exam, project, resume, salary, interview).
+- Hooks sound like speech: "Ee trick evaru cheppaledu asalu…" CTAs: "Save chesukondi, tarvata use avtundi." / "Follow avvandi, inka ilanti tips kosam."
+- If a Telugu word would confuse people, use the English word. Clarity beats purity.`,
+  Tanglish: `Write in Tanglish: Tamil mixed with English, ONLY in Roman (English) letters, the way young Tamil creators in Chennai talk on Reels and YouTube.
+- Tamil sentence flow and verbs, English for nouns, tech words, brand names and numbers. Avoid formal written Tamil.
+- Consistent casual spellings: naan, neenga, romba, konjam, sollunga, paarunga, pannunga.
+- Address the viewer as "neenga" unless the tone is clearly casual ("nee", "machan", "da").
+- Never translate brand names or everyday English words.
+- CTAs like "Save pannunga, exam munnadi use aagum." / "Follow pannunga, innum idhu maadhiri tips ku."`,
+};
+
+export function styleRules(p: Profile): string {
+  const st = p.style || { lang: 'English', emoji: 'some', spice: 'bold', rules: '' };
+  const lang = LANG_RULES[st.lang] || `Language: ${p.language || 'English'}.`;
+  const emoji = { none: 'No emojis anywhere.', some: 'No emojis in scripts or hooks; a few are fine in captions.', lots: 'Emojis are welcome in captions and on-screen text — keep scripts readable aloud.' }[st.emoji];
+  const spice = {
+    safe: 'Tone: friendly and safe. No controversy.',
+    bold: 'Tone: confident and opinionated. Take a clear stance.',
+    spicy: 'Tone: spicy. Strong contrarian takes and pattern-breaking hooks that spark comments — but never hateful, never false, never punching down.',
+  }[st.spice];
+  return [lang, emoji, spice, st.rules.trim() && `The creator's house rules — always follow these, they override anything else:\n${st.rules.trim()}`].filter(Boolean).join('\n');
+}
+
 export function system(p: Profile): string {
   const past = p.pastScripts.filter(s => s.trim()).map((s, i) => `--- Past script ${i + 1} ---\n${s.trim()}`).join('\n\n');
   return [
@@ -31,11 +67,11 @@ export function system(p: Profile): string {
     p.tone && `Their tone of voice: ${p.tone}`,
     p.doSay && `Words, phrases and habits they like: ${p.doSay}`,
     p.dontSay && `Never use: ${p.dontSay}`,
-    `Language: ${p.language || 'English'}.`,
+    styleRules(p),
     p.pillars.length > 0 && `Their content pillars: ${p.pillars.map(x => x.name).join(', ')}.`,
     past && `Here are scripts they wrote. Match this voice, rhythm and sentence length closely:\n\n${past}`,
     LEARN,
-    `Rules: no filler intros ("In today's video…", "Hey guys"), no emojis unless asked, no hashtags unless asked, no clichés like "game-changer", "unlock", "dive in", "delve", "in the ever-evolving world". Be concrete: numbers, names, examples. Short sentences. Output only what is asked — no preamble, no closing remarks.`,
+    `Rules: no filler intros ("In today's video…", "Hey guys"), no hashtags unless asked, no clichés like "game-changer", "unlock", "dive in", "delve", "in the ever-evolving world". Be concrete: numbers, names, examples. Short sentences. Output only what is asked — no preamble, no closing remarks.`,
   ].filter(Boolean).join('\n');
 }
 

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode, type ButtonHTMLAttributes } from 'react';
 import { Icon, type IconName } from './Icon';
+import { Mascot, type Mood } from './Mascot';
 import { cx, copy } from '../lib/util';
 
 export function Button({ variant = 'ghost', icon, size = 'md', children, className, ...rest }:
@@ -14,10 +15,10 @@ export function Button({ variant = 'ghost', icon, size = 'md', children, classNa
 
 export function Kbd({ children }: { children: ReactNode }) { return <kbd className="kbd">{children}</kbd>; }
 
-export function Empty({ icon, title, body, action }: { icon: IconName; title: string; body: string; action?: ReactNode }) {
+export function Empty({ icon, title, body, action, mood }: { icon: IconName; title: string; body: string; action?: ReactNode; mood?: Mood }) {
   return (
     <div className="empty">
-      <div className="empty-icon"><Icon name={icon} size={22} /></div>
+      {mood ? <Mascot mood={mood} size={110} /> : <div className="empty-icon"><Icon name={icon} size={22} /></div>}
       <h3>{title}</h3>
       <p>{body}</p>
       {action}

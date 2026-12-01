@@ -1,5 +1,5 @@
 import { useStore } from '../lib/store';
-import { PILLAR_COLORS, PLATFORMS } from '../lib/types';
+import { PILLAR_COLORS, PLATFORMS, type LangPreset } from '../lib/types';
 import { useState } from 'react';
 import { Button } from '../components/ui';
 import { uid } from '../lib/util';
@@ -8,6 +8,48 @@ import { Icon } from '../components/Icon';
 import { cx, wordCount } from '../lib/util';
 
 const PILLAR_SUGGESTIONS = ['Tutorials', 'Tool reviews', 'My story', 'Hot takes', 'Career tips', 'Behind the scenes', 'Myth-busting'];
+
+const LANGS: { id: LangPreset; label: string; sample: string }[] = [
+  { id: 'English', label: 'English', sample: 'I use these 3 AI tools every day.' },
+  { id: 'Hinglish', label: 'Hinglish', sample: 'Ye 3 AI tools main daily use karta hoon.' },
+  { id: 'Tenglish', label: 'Tenglish', sample: 'Ee 3 AI tools nenu daily use chestha.' },
+  { id: 'Tanglish', label: 'Tanglish', sample: 'Indha 3 AI tools naan daily use panren.' },
+  { id: 'Custom', label: 'Other', sample: '' },
+];
+
+export function StyleEditor({ compact }: { compact?: boolean }) {
+  const { data, setProfile } = useStore();
+  const st = data.profile.style;
+  const set = (patch: Partial<typeof st>) => setProfile({ style: { ...st, ...patch } });
+  return (
+    <div className="form">
+      <Field label="Language">
+        <div className="lang-grid">
+          {LANGS.map(l => (
+            <button key={l.id} type="button" className={cx('lang-card', st.lang === l.id && 'on')} onClick={() => set({ lang: l.id })}>
+              <b>{l.label}</b>{l.sample && <small>“{l.sample}”</small>}{!l.sample && <small>Type any language below</small>}
+            </button>
+          ))}
+        </div>
+      </Field>
+      {st.lang === 'Custom' && <Field label="Which language or mix?"><input className="input" value={data.profile.language} onChange={e => setProfile({ language: e.target.value })} placeholder="e.g. Kanglish (Kannada + English), Malayalam, Marathi…" /></Field>}
+      {!compact && <>
+        <div className="form-row">
+          <Field label="Emojis">
+            <div className="segmented">{(['none', 'some', 'lots'] as const).map(v => <button key={v} type="button" className={cx(st.emoji === v && 'on')} onClick={() => set({ emoji: v })}>{{ none: 'None', some: 'A few', lots: 'Lots 🔥' }[v]}</button>)}</div>
+          </Field>
+          <Field label="How bold?">
+            <div className="segmented">{(['safe', 'bold', 'spicy'] as const).map(v => <button key={v} type="button" className={cx(st.spice === v && 'on')} onClick={() => set({ spice: v })}>{{ safe: 'Safe', bold: 'Bold', spicy: 'Spicy 🌶️' }[v]}</button>)}</div>
+          </Field>
+        </div>
+        <Field label="House rules" hint="Anything the AI must always do or never do. These win over everything else.">
+          <textarea className="input" rows={4} value={st.rules} onChange={e => set({ rules: e.target.value })}
+            placeholder={'Always end with a question for comments.\nNever say "game-changer".\nMention my free Notion template when it fits.'} />
+        </Field>
+      </>}
+    </div>
+  );
+}
 
 export function PillarsEditor() {
   const { data, setProfile, updateCard } = useStore();
@@ -68,7 +110,6 @@ export function ProfileForm({ compact }: { compact?: boolean }) {
           <Field label="Never say"><input className="input" value={p.dontSay} onChange={e => setProfile({ dontSay: e.target.value })} placeholder="“Hey guys”, “smash that like button”" /></Field>
         </div>
         <div className="form-row">
-          <Field label="Language"><input className="input" value={p.language} onChange={e => setProfile({ language: e.target.value })} placeholder="English, or Hinglish" /></Field>
           <Field label="Posts per week goal"><input className="input" type="number" min={1} max={21} value={p.weeklyGoal} onChange={e => setProfile({ weeklyGoal: Math.max(1, +e.target.value || 1) })} /></Field>
           <Field label="Usual posting time" hint="Used when Kova plans your week"><input className="input" type="time" value={p.postTime} onChange={e => setProfile({ postTime: e.target.value || '18:00' })} /></Field>
         </div>
@@ -118,6 +159,11 @@ export function ProfileView() {
         </div>
       </div>
       <section className="panel pad"><h3>About you</h3><ProfileForm /></section>
+      <section className="panel pad">
+        <h3><Icon name="caption" size={16} /> Language & style</h3>
+        <p className="sub small">How every hook, script and caption should sound.</p>
+        <StyleEditor />
+      </section>
       <section className="panel pad">
         <h3><Icon name="pillar" size={16} /> Content pillars</h3>
         <p className="sub small">The 3–5 themes your channel stands on. Tag posts with a pillar to keep your feed balanced and see which theme grows you fastest.</p>

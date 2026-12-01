@@ -122,6 +122,18 @@ ipcMain.handle('ai:chat', async (e, req) => {
     return { ok: false, error: String(err.message || err) };
   }
 });
+ipcMain.handle('ai:models', async (_e, { baseUrl }) => {
+  const key = getSecrets().aiKey;
+  if (!key && !/localhost|127\.0\.0\.1/.test(baseUrl)) return { ok: false, error: 'NO_KEY' };
+  try {
+    const res = await fetch(baseUrl.replace(/\/$/, '') + '/models', { headers: { Accept: 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) } });
+    if (res.status === 401 || res.status === 403) return { ok: false, error: 'BAD_KEY' };
+    if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+    const j = await res.json();
+    const ids = [...new Set((j.data || j.models || []).map(m => m.id || m.name).filter(Boolean))];
+    return { ok: true, ids };
+  } catch (err) { return { ok: false, error: String(err.message || err) }; }
+});
 ipcMain.handle('ai:cancel', (_e, id) => { controllers.get(id)?.abort(); return true; });
 
 // Vision: read numbers from an insights screenshot. Tries the standard OpenAI image format first,

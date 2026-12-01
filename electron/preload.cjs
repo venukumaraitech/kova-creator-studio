@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('kova', {
   cancel: (id) => ipcRenderer.invoke('ai:cancel', id),
   testAI: (cfg) => ipcRenderer.invoke('ai:test', cfg),
   vision: (req) => ipcRenderer.invoke('ai:vision', req),
+  models: (req) => ipcRenderer.invoke('ai:models', req),
   onChunk: (cb) => { const f = (_e, d) => cb(d); ipcRenderer.on('ai:chunk', f); return () => ipcRenderer.off('ai:chunk', f); },
   gather: (req) => ipcRenderer.invoke('research:gather', req),
   onResearchProgress: (cb) => { const f = (_e, d) => cb(d); ipcRenderer.on('research:progress', f); return () => ipcRenderer.off('research:progress', f); },

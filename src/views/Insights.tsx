@@ -66,7 +66,7 @@ export function InsightsView({ nav }: { nav: Nav }) {
 
   const analyse = () => {
     const rows = measured.map(c => `- "${c.title}" | ${FORMATS.find(f => f.id === c.format)!.label}${c.pillar ? ` | pillar: ${c.pillar}` : ''} | ${c.results!.views} views | ${(eng(c) * 100).toFixed(1)}% engagement${c.hooks?.chosen ? ` | hook: "${c.hooks.chosen}"` : ''}${c.results!.note ? ` | note: ${c.results!.note}` : ''}`).join('\n');
-    gen.run(insightsPrompt(data.profile, rows), { temperature: 0.5, maxTokens: 1500 });
+    gen.run(insightsPrompt(data.profile, rows), { job: 'think', boost: 0.2, maxTokens: 1500 });
   };
 
   return (
@@ -78,7 +78,7 @@ export function InsightsView({ nav }: { nav: Nav }) {
       </header>
 
       {posted.length === 0 ? (
-        <Empty icon="chart" title="No posts yet" body="Mark posts as posted, then drop in screenshots of their insights — your patterns show up here." action={<div className="row-gap"><Button variant="primary" icon="image" onClick={() => setImporting(true)}>Import screenshots</Button><Button onClick={() => nav({ view: 'pipeline' })}>Go to Pipeline</Button></div>} />
+        <Empty icon="chart" mood="wow" title="No posts yet" body="Mark posts as posted, then drop in screenshots of their insights — your patterns show up here." action={<div className="row-gap"><Button variant="primary" icon="image" onClick={() => setImporting(true)}>Import screenshots</Button><Button onClick={() => nav({ view: 'pipeline' })}>Go to Pipeline</Button></div>} />
       ) : <>
         <section className="kpis">
           <div className="kpi"><span>Total views</span><b>{fmtNum(s.total)}</b><small>{measured.length} of {posted.length} posts logged</small></div>

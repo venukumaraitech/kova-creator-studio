@@ -1,4 +1,5 @@
 import { friendlyError } from './ai';
+import { BAD_MODELS, candidates, isModelProblem, rank } from './team';
 import type { Card, Results, Settings } from './types';
 
 export type MetricKey = 'views' | 'reach' | 'likes' | 'comments' | 'shares' | 'saves' | 'follows';
@@ -65,12 +66,23 @@ export function parseExtraction(text: string): Extracted | null {
 }
 
 export async function readScreenshot(image: string, s: Settings): Promise<{ data?: Extracted; error?: string }> {
-  const r = await window.kova.vision({ baseUrl: s.baseUrl, model: s.visionModel, prompt: PROMPT, image });
-  if (!r.ok) return { error: friendlyError(r.error || 'Unknown error').replace('Pick another in Settings → AI', 'Pick another vision model in Settings → AI') };
-  const data = parseExtraction(r.text || '');
-  if (!data) return { error: "Couldn't read numbers from that image. Try a clearer screenshot of the insights screen." };
-  if (!METRICS.some(m => data[m.id] !== undefined)) return { error: 'No numbers found. Make sure the screenshot shows the insights / analytics screen.' };
-  return { data };
+  const list = candidates('eyes', s, BAD_MODELS);
+  if (s.modelCache?.ids.length && !rank('eyes', s.modelCache.ids).length && (s.team?.eyes?.model ?? 'auto') === 'auto')
+    return { error: "None of the models on your NVIDIA account can read images right now. Type the numbers instead, or refresh models in Settings → Your AI team later." };
+  let last = 'Unknown error';
+  for (const model of list) {
+    const r = await window.kova.vision({ baseUrl: s.baseUrl, model, prompt: PROMPT, image });
+    if (r.ok) {
+      const data = parseExtraction(r.text || '');
+      if (!data) return { error: "Couldn't read numbers from that image. Try a clearer screenshot of the insights screen." };
+      if (!METRICS.some(m => data[m.id] !== undefined)) return { error: 'No numbers found. Make sure the screenshot shows the insights / analytics screen.' };
+      return { data };
+    }
+    last = r.error || last;
+    if (!isModelProblem(last) && !/HTTP 400/.test(last)) break;
+    BAD_MODELS.add(model);
+  }
+  return { error: friendlyError(last).replace('Pick another in Settings → Your AI team', "Choose a different Eyes model in Settings → Your AI team") };
 }
 
 export const toResults = (e: Extracted, prev?: Results): Results => {

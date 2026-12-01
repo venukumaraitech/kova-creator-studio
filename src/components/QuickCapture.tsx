@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { cx } from '../lib/util';
+import { Mascot } from './Mascot';
 
 /** Tiny always-on-top window opened by Ctrl/⌘+Shift+Space from anywhere. */
 export function QuickCapture() {
@@ -17,7 +18,7 @@ export function QuickCapture() {
   return (
     <div className="qc">
       <div className="qc-row">
-        <div className="logo-mark" />
+        <Mascot mood="happy" size={40} />
         <input ref={ref} value={text} onChange={e => setText(e.target.value)} placeholder={kind === 'idea' ? 'Capture a post idea…' : 'Save a hook you just saw…'}
           onKeyDown={e => {
             if (e.key === 'Enter') submit();

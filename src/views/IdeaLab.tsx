@@ -3,9 +3,10 @@ import { useStore } from '../lib/store';
 import { useGenerate } from '../lib/ai';
 import { ideasPrompt, parseIdeas } from '../lib/prompts';
 import { Icon } from '../components/Icon';
-import { Button, ErrorNote, Spinner, useToast } from '../components/ui';
+import { Button, ErrorNote, useToast } from '../components/ui';
 import type { Nav } from '../App';
 import { cx } from '../lib/util';
+import { Mascot } from '../components/Mascot';
 
 const SEEDS = ['Mistakes beginners make', 'Tools I actually use', 'A myth in my niche', 'What changed this month', 'My honest story', 'X vs Y'];
 
@@ -21,7 +22,7 @@ export function IdeaLab({ nav }: { nav: Nav }) {
   const go = () => {
     const recent = data.cards.filter(c => c.column === 'posted' || c.column === 'ready').slice(0, 15).map(c => c.title);
     setAdded({});
-    gen.run(ideasPrompt(data.profile, recent, seed.trim(), pillar), { temperature: 0.95 });
+    gen.run(ideasPrompt(data.profile, recent, seed.trim(), pillar), { job: 'write', boost: 0.15 });
   };
 
   return (
@@ -47,7 +48,7 @@ export function IdeaLab({ nav }: { nav: Nav }) {
       </div>
       <ErrorNote text={gen.error} onSettings={() => nav({ view: 'settings' })} />
 
-      {gen.busy && ideas.length === 0 && <div className="thinking"><Spinner /> Thinking about your audience…</div>}
+      {gen.busy && ideas.length === 0 && <div className="thinking big"><Mascot mood="think" size={64} /> Kovi is thinking about your audience…</div>}
       <div className="idea-grid">
         {ideas.map((i, k) => (
           <div key={k} className="idea" style={{ animationDelay: `${k * 40}ms` }}>

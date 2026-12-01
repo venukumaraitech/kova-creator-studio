@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../lib/store';
-import { MODEL_PRESETS, VISION_PRESETS, NVIDIA_URL, defaultData, type AppData } from '../lib/types';
+import { NVIDIA_URL, defaultData, type AppData } from '../lib/types';
 import { Button, Field, Spinner, Toggle, useToast } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { Markdown } from '../components/Markdown';
@@ -8,6 +8,9 @@ import { speak } from '../lib/reminders';
 import { cx } from '../lib/util';
 import { APP_NAME } from '../lib/brand';
 import { useUpdate } from '../lib/update';
+import { AiTeam } from '../components/AiTeam';
+import { refreshModels } from '../lib/ai';
+import { BAD_MODELS, candidates } from '../lib/team';
 import { relDay } from '../lib/util';
 
 export function KeySetup({ onDone }: { onDone?: () => void }) {
@@ -15,14 +18,21 @@ export function KeySetup({ onDone }: { onDone?: () => void }) {
   const [key, setKey] = useState('');
   const [state, setState] = useState<'idle' | 'testing' | 'ok' | 'fail'>('idle');
   const [err, setErr] = useState('');
+  const [count, setCount] = useState(0);
   const s = data.settings;
 
   const save = async () => {
     if (key.trim()) await window.kova.setSecrets({ aiKey: key.trim() });
     await refreshKeys();
     setState('testing');
-    const r = await window.kova.testAI({ baseUrl: s.baseUrl, model: s.model });
+    // load this key's live model list, then test the best writer on it
+    const list = await refreshModels(s.baseUrl);
+    if ('error' in list) { setState('fail'); setErr(list.error || ''); return; }
+    setSettings({ modelCache: list });
+    const model = candidates('write', { ...s, modelCache: list }, BAD_MODELS)[0];
+    const r = await window.kova.testAI({ baseUrl: s.baseUrl, model });
     setState(r.ok ? 'ok' : 'fail'); setErr(r.error || '');
+    setCount(list.ids.length);
     if (r.ok) { setKey(''); onDone?.(); }
   };
 
@@ -39,17 +49,8 @@ export function KeySetup({ onDone }: { onDone?: () => void }) {
           <Button variant="primary" onClick={save} disabled={state === 'testing' || (!key.trim() && !keyStatus.ai)}>{state === 'testing' ? <Spinner /> : key.trim() ? 'Save & test' : 'Test'}</Button>
         </div>
       </Field>
-      {state === 'ok' && <p className="ok-note"><Icon name="check" size={14} /> Connected. You're ready to create.</p>}
+      {state === 'ok' && <p className="ok-note"><Icon name="check" size={14} /> Connected · {count} models available on your account. You're ready to create.</p>}
       {state === 'fail' && <p className="err-note">Couldn't connect: {err || 'unknown error'}. Check the key and model.</p>}
-      <Field label="Model" hint="All of these are free on NVIDIA's API (rate-limited). Llama 3.3 70B is the best writer.">
-        <div className="model-list">
-          {MODEL_PRESETS.map(m => (
-            <button key={m.id} type="button" className={cx('model', s.model === m.id && 'on')} onClick={() => setSettings({ model: m.id })}>
-              <b>{m.label}</b><small>{m.note}</small>
-            </button>
-          ))}
-        </div>
-      </Field>
     </div>
   );
 }
@@ -67,27 +68,19 @@ export function SettingsView() {
       <header className="page-head"><p className="eyebrow">Settings</p><h1>Make it yours.</h1></header>
 
       <section className="panel pad">
-        <h3><Icon name="sparkle" size={16} /> AI</h3>
+        <h3><Icon name="sparkle" size={16} /> Connect NVIDIA</h3>
         <KeySetup />
+        <h3 style={{ marginTop: 26 }}><Icon name="user" size={16} /> Your AI team</h3>
+        <p className="sub small">Kova has four jobs. Give each the model that does it best — or leave them on Auto.</p>
+        <AiTeam />
         <details className="advanced">
           <summary>Advanced</summary>
           <div className="form">
-            <Field label="API base URL" hint="Any OpenAI-compatible API works — e.g. a local Ollama at http://localhost:11434/v1">
+            <Field label="API base URL" hint="Leave this on NVIDIA. Advanced: any OpenAI-compatible server also works.">
               <div className="key-row">
                 <input className="input mono" value={s.baseUrl} onChange={e => setSettings({ baseUrl: e.target.value })} />
                 <Button onClick={() => setSettings({ baseUrl: NVIDIA_URL })}>Reset</Button>
               </div>
-            </Field>
-            <Field label="Screenshot reading model" hint="Reads numbers from insights screenshots. Needs a model that understands images.">
-              <div className="model-list">
-                {VISION_PRESETS.map(m => (
-                  <button key={m.id} type="button" className={cx('model', s.visionModel === m.id && 'on')} onClick={() => setSettings({ visionModel: m.id })}><b>{m.label}</b><small>{m.note}</small></button>
-                ))}
-              </div>
-            </Field>
-            <Field label="Custom model ID"><input className="input mono" value={s.model} onChange={e => setSettings({ model: e.target.value })} /></Field>
-            <Field label={`Creativity: ${s.temperature.toFixed(2)}`} hint="Lower is safer and more factual; higher is bolder.">
-              <input type="range" min={0.2} max={1.2} step={0.05} value={s.temperature} onChange={e => setSettings({ temperature: +e.target.value })} />
             </Field>
           </div>
         </details>
@@ -116,8 +109,8 @@ export function SettingsView() {
 
       <section className="panel pad">
         <h3><Icon name="sun" size={16} /> Appearance & capture</h3>
-        <div className="setting-row"><div><b>Theme</b><span>Dark is easier on the eyes for late-night editing.</span></div>
-          <div className="segmented">{(['dark', 'light', 'system'] as const).map(t => <button key={t} className={cx(s.theme === t && 'on')} onClick={() => setSettings({ theme: t })}>{t[0].toUpperCase() + t.slice(1)}</button>)}</div></div>
+        <div className="setting-row"><div><b>Theme</b><span>Pop for daytime energy, Night for late-night editing.</span></div>
+          <div className="segmented">{(['light', 'dark', 'system'] as const).map(t => <button key={t} className={cx(s.theme === t && 'on')} onClick={() => setSettings({ theme: t })}>{{ light: 'Pop', dark: 'Night', system: 'Match system' }[t]}</button>)}</div></div>
         <div className="setting-row"><div><b>Quick capture</b><span>Press <kbd className="kbd">{window.kova.platform === 'darwin' ? '⌘' : 'Ctrl'} Shift Space</kbd> anywhere — even in another app — to save an idea or hook.</span></div>
           <Toggle label="Quick capture" on={s.quickCapture} onChange={v => setSettings({ quickCapture: v })} /></div>
       </section>

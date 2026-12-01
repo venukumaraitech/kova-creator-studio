@@ -19,6 +19,8 @@ import { Shortcuts } from './components/Shortcuts';
 import { useReminders } from './lib/reminders';
 import { useTheme } from './lib/theme';
 import { useUpdate } from './lib/update';
+import { Mascot } from './components/Mascot';
+import { useModelList } from './components/AiTeam';
 
 export type View = 'today' | 'pipeline' | 'ideas' | 'calendar' | 'library' | 'insights' | 'profile' | 'settings';
 export type Route = { view: View } | { view: 'card'; id: string; step?: string };
@@ -36,6 +38,7 @@ const NAV: { id: View; label: string; icon: IconName; group: 'create' | 'grow' }
 export function App() {
   const { data, ready, keyStatus, addCard, addLib, setLastVersion } = useStore();
   const update = useUpdate();
+  useModelList(); // keep the live NVIDIA model list fresh
   const toast = useToast();
   const [route, setRoute] = useState<Route>({ view: 'today' });
   const [history, setHistory] = useState<Route[]>([]);
@@ -82,7 +85,7 @@ export function App() {
     unlogged: data.cards.filter(c => c.column === 'posted' && !c.results?.views && c.postedAt && Date.now() - c.postedAt > 2 * 86400e3).length,
   }), [data.cards]);
 
-  if (!ready) return <div className="boot"><div className="logo-mark big" /></div>;
+  if (!ready) return <div className="boot"><Mascot mood="happy" size={120} /></div>;
   if (!data.onboarded) return <Onboarding />;
 
   const current = route.view === 'card' ? 'pipeline' : route.view;
@@ -101,7 +104,7 @@ export function App() {
         </div>
       </div>
       <aside className="sidebar">
-        <div className="brand"><div className="logo-mark" /><span>{APP_NAME}</span></div>
+        <div className="brand"><Mascot mood="happy" size={44} /><span>{APP_NAME}</span></div>
         <button className="new-post" onClick={() => { const c = addCard({ title: 'Untitled idea' }); nav({ view: 'card', id: c.id, step: 'research' }); }}>
           <Icon name="plus" size={15} /><span>New post</span><Kbd>{mac ? '⌘' : 'Ctrl'} N</Kbd>
         </button>
