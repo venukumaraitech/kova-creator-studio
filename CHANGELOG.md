@@ -2,6 +2,25 @@
 
 Bumping the version in package.json on main builds and publishes a release on the Releases page. Installed copies of Kova Studio pick it up automatically.
 
+## [0.6.0]
+
+**Meet Kovi, plus a whole new look.**
+
+- **Kovi, your studio buddy.** A soft little robot with a glowing screen face. Kovi breathes, blinks, glances toward your cursor, and hops when you click it. Its screen shows how it feels: ^^ happy, ★★ celebrating, — — sleepy. Kovi greets you on Today, keeps you company in Focus mode, and cheers when a post goes live.
+- **Soft Clay design.** Puffy rounded cards, pastel tints, squishy buttons, and a friendlier type. Two themes: **Pop** (light) and **Night** (dark).
+- **Hyper focus.**
+  - Today now leads with **"Your one thing right now"**: the single most important next step.
+  - **Focus mode** is a full-screen, distraction-free writing space with a 15, 25 or 45-minute timer, a length meter, and Kovi cheering you on.
+- **Your AI team, on NVIDIA's free models.**
+  - Kova loads the **live list of models your NVIDIA key can actually use**, so you'll never pick one that doesn't exist.
+  - Each job has its own model and creativity: **Writer**, **Researcher**, **Sidekick** and **Eyes**.
+  - **Auto** picks the best one (Kimi K2 and DeepSeek first for writing) and quietly skips any model that fails on your account.
+- **Compare writers.** Write hooks with two models side by side, then make the winner your Writer in one click.
+- **Language presets.** **Tenglish**, **Hinglish** and **Tanglish** (Roman script, code-mixed the way creators actually talk), plus any other language.
+- **House rules.** Choose how many emojis and how bold Kova should be (Safe, Bold or Spicy 🌶️), and write rules the AI must always follow.
+- **New app icon** featuring Kovi.
+- **Dark mode is now Night;** the new light theme is called Pop and is the default.
+
 ## [0.5.0]
 
 **First public release.**

@@ -1,7 +1,7 @@
 {
   "name": "kova-studio",
   "productName": "Kova Studio",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "A premium desktop workspace for content creators: idea to posted, with AI at every step.",
   "main": "electron/main.cjs",
   "author": "Kova Studio",

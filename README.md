@@ -6,6 +6,8 @@ A desktop studio for content creators. It takes a post from idea to posted, help
 
 ![Today](docs/screenshots/today.png)
 
+Meet **Kovi**, the studio buddy: a soft little robot with a glowing screen face that blinks, glances toward your cursor, and celebrates your wins.
+
 ## The creator workflow
 
 | Step | What Kova does |
@@ -34,12 +36,25 @@ Also included:
 
 | | |
 |---|---|
-| ![Script](docs/screenshots/script.png) | ![Shoot plan and chat](docs/screenshots/shoot-and-chat.png) |
+| ![Focus mode](docs/screenshots/focus-mode.png) | ![Compare writers](docs/screenshots/compare.png) |
+| ![Your AI team](docs/screenshots/ai-team.png) | ![Language & style](docs/screenshots/language-style.png) |
+| ![Pipeline](docs/screenshots/pipeline.png) | ![Night theme](docs/screenshots/today-night.png) |
 | ![Insights](docs/screenshots/insights.png) | ![Swipe file](docs/screenshots/swipe-file.png) |
-| ![Pipeline](docs/screenshots/pipeline.png) | ![Light theme](docs/screenshots/today-light.png) |
-| ![Screenshot import](docs/screenshots/screenshot-import.png) | |
 
-## AI setup (free)
+## AI setup (free, NVIDIA)
+
+Kova runs on NVIDIA's free hosted models. It loads the **live list of models your key can use**. Then it gives each job its own model:
+
+| Job | What it does | Auto picks (in order, if available) |
+|---|---|---|
+| ✍️ Writer | Ideas, hooks, scripts, captions, titles | Kimi K2 → DeepSeek V3 → GLM-4.x → Qwen3 → Llama |
+| 🔎 Researcher | Research briefs, shoot plans, strategy | DeepSeek → GPT-OSS 120B → Qwen3 → Kimi K2 |
+| 💬 Sidekick | Ask Kova chat | Llama 4 Maverick / Scout → smaller fast models |
+| 👀 Eyes | Reads insight screenshots | Llama 4, Qwen-VL, Gemma 3, Llama 3.2 Vision |
+
+If a model isn't available on your account, Auto silently uses the next one. You can pin any model and set its creativity in **Settings → Your AI team**. **Compare** in the Hook step shows two writers side by side.
+
+### Setup
 
 1. Sign in at **build.nvidia.com**.
 2. Open any model and click **Get API Key** (`nvapi-…`).
