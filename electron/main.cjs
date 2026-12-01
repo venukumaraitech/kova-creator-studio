@@ -124,6 +124,33 @@ ipcMain.handle('ai:chat', async (e, req) => {
 });
 ipcMain.handle('ai:cancel', (_e, id) => { controllers.get(id)?.abort(); return true; });
 
+// Vision: read numbers from an insights screenshot. Tries the standard OpenAI image format first,
+// then NVIDIA's inline <img> format, which some hosted vision models expect.
+ipcMain.handle('ai:vision', async (_e, { baseUrl, model, prompt, image }) => {
+  const key = getSecrets().aiKey;
+  if (!key && !/localhost|127\.0\.0\.1/.test(baseUrl)) return { ok: false, error: 'NO_KEY' };
+  const call = async (content) => {
+    const res = await fetch(baseUrl.replace(/\/$/, '') + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
+      body: JSON.stringify({ model, messages: [{ role: 'user', content }], temperature: 0, max_tokens: 500, stream: false }),
+    });
+    const text = await res.text();
+    if (!res.ok) return { ok: false, status: res.status, error: text.slice(0, 300) };
+    try { return { ok: true, text: JSON.parse(text).choices?.[0]?.message?.content || '' }; }
+    catch { return { ok: false, status: 0, error: 'Unreadable response' }; }
+  };
+  try {
+    let r = await call([{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: image } }]);
+    if (!r.ok && [400, 415, 422].includes(r.status)) r = await call(`${prompt} <img src="${image}" />`);
+    if (r.ok) return r;
+    if (r.status === 401 || r.status === 403) return { ok: false, error: 'BAD_KEY' };
+    if (r.status === 404) return { ok: false, error: `MODEL_NOT_FOUND:${model}` };
+    if (r.status === 429) return { ok: false, error: 'RATE_LIMIT' };
+    return { ok: false, error: `HTTP ${r.status}: ${r.error}` };
+  } catch (err) { return { ok: false, error: String(err.message || err) }; }
+});
+
 ipcMain.handle('ai:test', async (_e, { baseUrl, model }) => {
   const key = getSecrets().aiKey;
   try {

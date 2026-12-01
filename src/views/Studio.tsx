@@ -9,6 +9,7 @@ import { Icon } from '../components/Icon';
 import { Markdown } from '../components/Markdown';
 import { Button, CopyButton, ErrorNote, Menu, Spinner, useToast } from '../components/ui';
 import { Teleprompter } from '../components/Teleprompter';
+import { ResultsFromShot } from '../components/ScreenshotImport';
 import { cx, fmtDuration, speakSeconds, timeAgo, toLocalInput, uid, wordCount } from '../lib/util';
 import { packageMd, slug } from '../lib/exporter';
 import type { Nav } from '../App';
@@ -599,7 +600,7 @@ function Publish({ card, up }: SP) {
 
   return (
     <div className="step">
-      <StepHead title={card.column === 'posted' ? 'Results' : 'Schedule'} sub={card.column === 'posted' ? "Log how it did. Kova learns from your best posts and uses them in every future draft." : "Pick a time. You'll get a reminder the day before and when it's time to post."} />
+      <StepHead title={card.column === 'posted' ? 'Results' : 'Schedule'} sub={card.column === 'posted' ? "Drop in a screenshot of the post's insights, or type the numbers. Kova learns from your best posts and uses them in every future draft." : "Pick a time. You'll get a reminder the day before and when it's time to post."} />
       {card.column !== 'posted' ? (
         <div className="publish-grid">
           <div className="panel pad">
@@ -623,8 +624,9 @@ function Publish({ card, up }: SP) {
         </div>
       ) : (
         <>
+          <ResultsFromShot card={card} onSaved={() => {}} />
           <div className="metric-grid">
-            {(['views', 'likes', 'comments', 'shares', 'saves', 'follows'] as const).map(k => (
+            {(['views', 'reach', 'likes', 'comments', 'shares', 'saves', 'follows'] as const).map(k => (
               <label key={k} className="metric-input">
                 <span>{k === 'follows' ? 'Follows' : k[0].toUpperCase() + k.slice(1)}</span>
                 <input inputMode="numeric" value={r[k] !== undefined ? r[k]!.toLocaleString() : ''} placeholder="—" onChange={e => setR(k, e.target.value)} />

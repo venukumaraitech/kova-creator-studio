@@ -9,6 +9,7 @@ declare global {
       setSecrets(p: { aiKey?: string; searchKey?: string }): Promise<boolean>;
       chat(r: { id: string; baseUrl: string; model: string; messages: { role: string; content: string }[]; temperature?: number; maxTokens?: number }): Promise<{ ok: boolean; text?: string; error?: string }>;
       cancel(id: string): Promise<boolean>;
+      vision(r: { baseUrl: string; model: string; prompt: string; image: string }): Promise<{ ok: boolean; text?: string; error?: string }>;
       testAI(c: { baseUrl: string; model: string }): Promise<{ ok: boolean; error?: string }>;
       onChunk(cb: (d: { id: string; delta: string }) => void): () => void;
       gather(r: { id: string; query?: string; urls?: string[]; provider?: string; count?: number }): Promise<{ ok: boolean; error?: string; sources: { url: string; title: string; text: string }[] }>;

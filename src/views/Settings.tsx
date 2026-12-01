@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../lib/store';
-import { MODEL_PRESETS, NVIDIA_URL, defaultData, type AppData } from '../lib/types';
+import { MODEL_PRESETS, VISION_PRESETS, NVIDIA_URL, defaultData, type AppData } from '../lib/types';
 import { Button, Field, Spinner, Toggle, useToast } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { speak } from '../lib/reminders';
@@ -73,6 +73,13 @@ export function SettingsView() {
               <div className="key-row">
                 <input className="input mono" value={s.baseUrl} onChange={e => setSettings({ baseUrl: e.target.value })} />
                 <Button onClick={() => setSettings({ baseUrl: NVIDIA_URL })}>Reset</Button>
+              </div>
+            </Field>
+            <Field label="Screenshot reading model" hint="Reads numbers from insights screenshots. Needs a model that understands images.">
+              <div className="model-list">
+                {VISION_PRESETS.map(m => (
+                  <button key={m.id} type="button" className={cx('model', s.visionModel === m.id && 'on')} onClick={() => setSettings({ visionModel: m.id })}><b>{m.label}</b><small>{m.note}</small></button>
+                ))}
               </div>
             </Field>
             <Field label="Custom model ID"><input className="input mono" value={s.model} onChange={e => setSettings({ model: e.target.value })} /></Field>

@@ -7,6 +7,7 @@ import { Icon } from '../components/Icon';
 import { Markdown } from '../components/Markdown';
 import { Button, CopyButton, Empty, ErrorNote, Spinner } from '../components/ui';
 import { cx, startOfWeek } from '../lib/util';
+import { BulkImport } from '../components/ScreenshotImport';
 import type { Nav } from '../App';
 
 const fmtNum = (n: number) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + 'k' : String(Math.round(n)));
@@ -33,6 +34,7 @@ export function InsightsView({ nav }: { nav: Nav }) {
   const { data } = useStore();
   const gen = useGenerate();
   const [sort, setSort] = useState<'views' | 'eng'>('views');
+  const [importing, setImporting] = useState(false);
   const posted = data.cards.filter(c => c.column === 'posted');
   const measured = posted.filter(c => c.results?.views);
 
@@ -71,11 +73,12 @@ export function InsightsView({ nav }: { nav: Nav }) {
     <div className="page">
       <header className="page-head row">
         <div><p className="eyebrow">Insights</p><h1>What's working for you.</h1>
-          <p className="sub">Log views and saves on posted cards. Kova spots your patterns and feeds your best posts back into every draft.</p></div>
+          <p className="sub">Drop in screenshots of your post insights. Kova reads the numbers, spots your patterns and feeds your best posts back into every draft.</p></div>
+        <div className="head-actions"><Button variant="primary" icon="image" onClick={() => setImporting(true)}>Import screenshots</Button></div>
       </header>
 
       {posted.length === 0 ? (
-        <Empty icon="chart" title="No posts yet" body="Once you mark a post as posted and add its numbers, your patterns show up here." action={<Button variant="primary" onClick={() => nav({ view: 'pipeline' })}>Go to Pipeline</Button>} />
+        <Empty icon="chart" title="No posts yet" body="Mark posts as posted, then drop in screenshots of their insights — your patterns show up here." action={<div className="row-gap"><Button variant="primary" icon="image" onClick={() => setImporting(true)}>Import screenshots</Button><Button onClick={() => nav({ view: 'pipeline' })}>Go to Pipeline</Button></div>} />
       ) : <>
         <section className="kpis">
           <div className="kpi"><span>Total views</span><b>{fmtNum(s.total)}</b><small>{measured.length} of {posted.length} posts logged</small></div>
@@ -130,7 +133,7 @@ export function InsightsView({ nav }: { nav: Nav }) {
           )}
           {posted.length > measured.length && (
             <div className="unlogged"><Icon name="info" size={14} /><span>{posted.length - measured.length} posted card{posted.length - measured.length > 1 ? 's have' : ' has'} no numbers yet.</span>
-              <Button size="sm" onClick={() => { const c = posted.find(x => !x.results?.views); if (c) nav({ view: 'card', id: c.id, step: 'publish' }); }}>Log results</Button></div>
+              <Button size="sm" variant="subtle" icon="image" onClick={() => setImporting(true)}>Import screenshots</Button></div>
           )}
         </section>
 
@@ -143,6 +146,7 @@ export function InsightsView({ nav }: { nav: Nav }) {
           {gen.text && <><Markdown text={gen.text} streaming={gen.busy} />{!gen.busy && <div style={{ marginTop: 12 }}><CopyButton text={gen.text} /></div>}</>}
         </section>
       </>}
+      {importing && <BulkImport close={() => setImporting(false)} />}
     </div>
   );
 }

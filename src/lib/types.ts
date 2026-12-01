@@ -30,7 +30,7 @@ export interface Source { url: string; title: string }
 export interface Pillar { id: string; name: string; color: string }
 export const PILLAR_COLORS = ['#ff8a4c', '#7aa2ff', '#4ade80', '#b08cff', '#ffb547', '#f472b6', '#2dd4bf'];
 export interface ScriptVersion { text: string; at: number; label: string }
-export interface Results { views?: number; likes?: number; comments?: number; shares?: number; saves?: number; follows?: number; note?: string }
+export interface Results { reach?: number; views?: number; likes?: number; comments?: number; shares?: number; saves?: number; follows?: number; note?: string }
 export type LibKind = 'hook' | 'inspo' | 'caption' | 'idea';
 export interface LibItem { id: string; kind: LibKind; text: string; url?: string; note?: string; tags: string[]; createdAt: number; fromCard?: string }
 export interface ChatMsg { role: 'user' | 'assistant'; content: string; at: number }
@@ -84,6 +84,7 @@ export interface Settings {
   reminders: boolean;
   voice: boolean;
   theme: 'dark' | 'light' | 'system';
+  visionModel: string;
   quickCapture: boolean;
 }
 
@@ -98,6 +99,10 @@ export interface AppData {
 }
 
 export const NVIDIA_URL = 'https://integrate.api.nvidia.com/v1';
+export const VISION_PRESETS = [
+  { id: 'meta/llama-3.2-90b-vision-instruct', label: 'Llama 3.2 90B Vision', note: 'Most accurate at reading numbers' },
+  { id: 'meta/llama-3.2-11b-vision-instruct', label: 'Llama 3.2 11B Vision', note: 'Faster, fine for clear screenshots' },
+];
 export const MODEL_PRESETS = [
   { id: 'meta/llama-3.3-70b-instruct', label: 'Llama 3.3 70B', note: 'Best all-rounder for writing' },
   { id: 'nvidia/llama-3.3-nemotron-super-49b-v1.5', label: 'Nemotron Super 49B', note: 'Sharp, structured output' },
@@ -112,7 +117,7 @@ export const defaultData = (): AppData => ({
     name: '', handle: '', niche: '', audience: '', tone: '', doSay: '', dontSay: '',
     language: 'English', pastScripts: ['', '', ''], platforms: ['instagram', 'youtube'], weeklyGoal: 3, pillars: [], postTime: '18:00',
   },
-  settings: { baseUrl: NVIDIA_URL, model: MODEL_PRESETS[0].id, temperature: 0.75, searchProvider: 'duckduckgo', reminders: true, voice: true, theme: 'dark', quickCapture: true },
+  settings: { baseUrl: NVIDIA_URL, model: MODEL_PRESETS[0].id, temperature: 0.75, searchProvider: 'duckduckgo', reminders: true, voice: true, theme: 'dark', quickCapture: true, visionModel: 'meta/llama-3.2-90b-vision-instruct' },
   cards: [],
   library: [],
   reminded: {},

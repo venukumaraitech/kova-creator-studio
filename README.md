@@ -21,7 +21,7 @@ A desktop studio for content creators. It takes a post from idea to posted, help
 | **Title & thumbnail** | 6 pairs with visual thumbnail previews, editable in place. |
 | **Repurpose** | Clips, a LinkedIn post, an X thread, a carousel and a poll. Each clip can become **its own post** in one click. |
 | **Schedule** | **Plan my week** spreads your unscheduled posts over the coming week at your usual posting time. A rolling Upcoming calendar with drag-to-reschedule, a pre-flight checklist, and **spoken reminders** ("Venu, tomorrow's reel is ready.") plus system notifications. |
-| **Results** | Log views, likes, comments, shares, saves and follows, and see the engagement rate. Your **best posts are fed back into every future prompt**, so drafts get closer to what works for you. |
+| **Results** | **Drop in a screenshot** of the post's insights (Instagram, YouTube Studio, TikTok, LinkedIn) and Kova reads the numbers for you to confirm. On the Insights page you can drop several screenshots at once; each is matched to its post. You can also type the numbers. Then see the engagement rate. Your **best posts are fed back into every future prompt**, so drafts get closer to what works for you. |
 
 Also included:
 - **Ask Kova**: a chat on every post that knows its research, hook, script and captions.
@@ -37,6 +37,7 @@ Also included:
 | ![Script](docs/screenshots/script.png) | ![Shoot plan and chat](docs/screenshots/shoot-and-chat.png) |
 | ![Insights](docs/screenshots/insights.png) | ![Swipe file](docs/screenshots/swipe-file.png) |
 | ![Pipeline](docs/screenshots/pipeline.png) | ![Light theme](docs/screenshots/today-light.png) |
+| ![Screenshot import](docs/screenshots/screenshot-import.png) | |
 
 ## AI setup (free)
 
@@ -45,6 +46,8 @@ Also included:
 3. Paste the key during onboarding or in **Settings → AI**, then click **Test**.
 
 Any OpenAI-compatible endpoint also works, for example a local Ollama at `http://localhost:11434/v1` with no key (**Settings → AI → Advanced**).
+
+Screenshot reading uses an NVIDIA vision model (Llama 3.2 Vision by default) with the same key. You can change it in **Settings → AI → Advanced**.
 
 Web research uses free DuckDuckGo results by default. For more reliable search, add a **Tavily** key in Settings (the free tier has 1,000 searches a month).
 

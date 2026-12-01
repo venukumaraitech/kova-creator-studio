@@ -813,3 +813,46 @@ html.capture-mode, html.capture-mode body, html.capture-mode #root { background:
 
 .cal-num { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; width: auto; height: 24px; padding: 0 6px; border-radius: 12px; align-self: flex-start; white-space: nowrap; }
 .cal-day.today .cal-num small { color: var(--on-accent); opacity: 0.75; }
+
+/* screenshot import */
+.shot-drop { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border: 1.5px dashed var(--line-2); border-radius: var(--r-lg); background: var(--surface); cursor: pointer; margin-bottom: 14px; transition: border-color 0.15s, background 0.15s; outline: none; }
+.shot-drop:hover, .shot-drop:focus-visible { border-color: var(--accent-line); }
+.shot-drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.shot-drop.compact { padding: 12px 16px; }
+.shot-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+.shot-drop.compact .shot-icon { width: 34px; height: 34px; }
+.shot-text b { display: block; font-weight: 600; }
+.shot-text small { color: var(--muted); font-size: 12.5px; }
+.shot-review, .bulk-row { display: flex; gap: 16px; padding: 14px; background: var(--surface); border: 1px solid var(--accent-line); border-radius: var(--r-lg); margin-bottom: 14px; animation: rise 0.25s var(--ease); }
+.shot-thumb { flex: none; width: 92px; height: 150px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line-2); background: var(--bg-2); }
+.shot-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.shot-thumb:hover { border-color: var(--accent-line); }
+.shot-full { max-width: 90vw; max-height: 86vh; border-radius: 12px; box-shadow: 0 30px 80px -20px #000; align-self: center; }
+.overlay.center { align-items: center; padding-top: 0; }
+.shot-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.shot-body .thinking { padding: 8px 0; }
+.shot-head { margin: 0; display: flex; gap: 6px; align-items: center; color: var(--green); font-size: 13px; }
+.shot-fields { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.shot-field { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 9px; }
+.shot-field span { font-size: 11px; color: var(--muted); font-weight: 550; }
+.shot-field input { background: none; border: 0; outline: none; font-size: 15px; font-weight: 650; width: 100%; font-variant-numeric: tabular-nums; }
+.shot-field.found { border-color: var(--accent-line); }
+.shot-field.found span::after { content: ' ✓'; color: var(--accent); }
+.shot-field:focus-within { border-color: var(--accent); }
+.metric-grid { grid-template-columns: repeat(7, 1fr); }
+.bulk { width: min(980px, 94vw); max-height: 86vh; align-self: flex-start; display: flex; flex-direction: column; background: var(--elev); border: 1px solid var(--line-2); border-radius: 16px; box-shadow: 0 30px 80px -20px #000; overflow: hidden; }
+.bulk-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 20px 22px 14px; border-bottom: 1px solid var(--line); }
+.bulk-head .sub { margin-top: 4px; }
+.bulk-body { padding: 16px 22px; overflow: auto; flex: 1; }
+.bulk-row { border-color: var(--line); }
+.bulk-row.bad { border-color: rgba(255, 107, 107, 0.3); }
+.bulk-row .shot-thumb { width: 78px; height: 128px; }
+.bulk-match { display: flex; align-items: center; gap: 8px; }
+.bulk-match select { flex: 1; min-width: 0; padding: 6px 9px; }
+.bulk-match select.needs { border-color: var(--accent); }
+.bulk-cap { margin: -4px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pill.guess { background: var(--accent-soft); color: var(--accent); }
+.bulk-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 22px; border-top: 1px solid var(--line); background: var(--bg-2); }
+@media (max-width: 1280px) { .shot-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); } .metric-grid { grid-template-columns: repeat(4, 1fr); } }
+.metric-grid, .shot-fields { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)) !important; }
+.shot-field span { white-space: nowrap; }
