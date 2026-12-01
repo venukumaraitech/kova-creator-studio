@@ -1,6 +1,6 @@
 # Changelog
 
-Every release is built by GitHub Actions and published on the Releases page. Installed copies of Kova Studio pick it up automatically.
+Bumping the version in package.json on main builds and publishes a release on the Releases page. Installed copies of Kova Studio pick it up automatically.
 
 ## [0.5.0]
 

@@ -1,18 +1,42 @@
 name: Build & release
 
-# Push a tag like v0.5.0 to build all installers and publish a GitHub Release.
-# Installed apps check the latest Release and update themselves.
+# Release = bump "version" in package.json and push to main.
+# If no release exists for that version yet, this builds Windows, Mac and Linux
+# and publishes GitHub Release v<version>. Installed apps then update themselves.
 # "Run workflow" (manual) builds the installers without releasing, for testing.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "release=false" >> "$GITHUB_OUTPUT"; echo "v$VERSION is already released."
+          elif [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"; echo "New version v$VERSION: building and releasing."
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"; echo "Manual run: build only."
+          fi
+
   build:
+    needs: check
+    if: needs.check.outputs.release == 'true' || github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
@@ -42,8 +66,8 @@ jobs:
             release/latest*.yml
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [check, build]
+    if: needs.check.outputs.release == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -53,7 +77,7 @@ jobs:
           merge-multiple: true
       - name: Release notes from CHANGELOG.md
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${{ needs.check.outputs.version }}"
           awk -v v="$VERSION" '$0 ~ "^## \\[?"v"\\]?" {on=1; next} /^## / && on {exit} on' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "Kova Studio $VERSION" > notes.md
           cat notes.md
@@ -61,7 +85,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          VERSION="${{ needs.check.outputs.version }}"
           ls -la dist-all
-          gh release create "$GITHUB_REF_NAME" dist-all/* \
-            --title "Kova Studio ${GITHUB_REF_NAME#v}" \
+          gh release create "v$VERSION" dist-all/* \
+            --target "$GITHUB_SHA" \
+            --title "Kova Studio $VERSION" \
             --notes-file notes.md --latest
