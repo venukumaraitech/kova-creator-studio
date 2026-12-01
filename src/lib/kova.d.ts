@@ -1,4 +1,9 @@
 import type { AppData } from './types';
+export interface UpdateState {
+  state: 'idle' | 'checking' | 'none' | 'available' | 'downloading' | 'ready' | 'error' | 'dev';
+  current: string; version?: string; notes?: string; percent?: number; error?: string; url?: string; checkedAt?: number;
+  packaged?: boolean; selfUpdate?: boolean;
+}
 declare global {
   interface Window {
     kova: {
@@ -22,6 +27,10 @@ declare global {
       info(): Promise<{ version: string; dataDir: string; platform: string }>;
       openDataFolder(): Promise<void>;
       setTheme(t: 'dark' | 'light'): Promise<void>;
+      getUpdate(): Promise<UpdateState>;
+      checkUpdate(): Promise<UpdateState>;
+      installUpdate(): Promise<void>;
+      onUpdate(cb: (s: UpdateState) => void): () => void;
       setQuickCapture(on: boolean): Promise<boolean>;
       submitCapture(i: { kind: 'idea' | 'hook'; text: string }): Promise<void>;
       closeCapture(): Promise<void>;

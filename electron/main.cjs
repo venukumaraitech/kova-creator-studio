@@ -344,6 +344,53 @@ ipcMain.handle('theme:set', (_e, t) => {
   if (process.platform !== 'darwin') { try { win.setTitleBarOverlay({ color: c.bg, symbolColor: c.sym, height: 40 }); } catch {} }
 });
 
+// ---------- auto-update (GitHub Releases) ----------
+// Windows + Linux AppImage: download in the background, install on restart.
+// macOS: Apple only allows self-updating for signed apps, so we announce the release and link to it.
+const RELEASES_URL = 'https://github.com/venukumaraitech/kova-creator-studio/releases/latest';
+let updateState = { state: 'idle', current: app.getVersion() };
+let autoUpdater = null;
+const canSelfUpdate = () => app.isPackaged && process.platform !== 'darwin' && !(process.platform === 'linux' && !process.env.APPIMAGE);
+function sendUpdate(patch) {
+  updateState = { ...updateState, ...patch, current: app.getVersion() };
+  win?.webContents.send('update:status', updateState);
+}
+function notesToText(n) {
+  if (!n) return '';
+  const raw = Array.isArray(n) ? n.map(x => x.note || '').join('\n') : String(n);
+  return raw.replace(/<[^>]+>/g, '').trim().slice(0, 1200);
+}
+function initUpdater() {
+  if (!app.isPackaged) return;
+  try { ({ autoUpdater } = require('electron-updater')); } catch { return; }
+  // Test hook: point at a local folder served over HTTP instead of GitHub Releases.
+  if (process.env.KOVA_UPDATE_URL) autoUpdater.setFeedURL({ provider: 'generic', url: process.env.KOVA_UPDATE_URL });
+  autoUpdater.autoDownload = canSelfUpdate();
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('checking-for-update', () => sendUpdate({ state: 'checking', error: undefined }));
+  autoUpdater.on('update-not-available', () => sendUpdate({ state: 'none', checkedAt: Date.now() }));
+  autoUpdater.on('update-available', i => {
+    sendUpdate({ state: canSelfUpdate() ? 'downloading' : 'available', version: i.version, notes: notesToText(i.releaseNotes), percent: 0, url: RELEASES_URL });
+    if (!canSelfUpdate() && Notification.isSupported()) new Notification({ title: `Kova Studio ${i.version} is out`, body: 'Click to download the new version.' }).on('click', () => shell.openExternal(RELEASES_URL)).show();
+  });
+  autoUpdater.on('download-progress', p => sendUpdate({ state: 'downloading', percent: Math.round(p.percent) }));
+  autoUpdater.on('update-downloaded', i => {
+    sendUpdate({ state: 'ready', version: i.version, notes: notesToText(i.releaseNotes) });
+    if (Notification.isSupported()) new Notification({ title: 'Update ready', body: `Kova Studio ${i.version} will install when you restart.` }).show();
+  });
+  autoUpdater.on('error', err => sendUpdate({ state: 'error', error: String(err?.message || err).split('\n')[0].slice(0, 200) }));
+  const check = () => autoUpdater.checkForUpdates().catch(() => {});
+  setTimeout(check, 8000);
+  setInterval(check, 4 * 3600e3);
+}
+ipcMain.handle('update:get', () => ({ ...updateState, packaged: app.isPackaged, selfUpdate: canSelfUpdate(), current: app.getVersion() }));
+ipcMain.handle('update:check', async () => {
+  if (!autoUpdater) return { ...updateState, state: app.isPackaged ? 'error' : 'dev', error: app.isPackaged ? 'Updater unavailable' : undefined };
+  try { await autoUpdater.checkForUpdates(); } catch (e) { sendUpdate({ state: 'error', error: String(e?.message || e).slice(0, 200) }); }
+  return updateState;
+});
+ipcMain.handle('update:install', () => { if (autoUpdater && updateState.state === 'ready') setImmediate(() => autoUpdater.quitAndInstall(false, true)); else shell.openExternal(RELEASES_URL); });
+
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
 app.on('will-quit', () => globalShortcut.unregisterAll());
@@ -351,6 +398,7 @@ app.on('will-quit', () => globalShortcut.unregisterAll());
 app.whenReady().then(() => {
   try { backupOnce(); } catch {}
   createWindow();
+  initUpdater();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

@@ -18,6 +18,7 @@ import { CommandPalette } from './components/CommandPalette';
 import { Shortcuts } from './components/Shortcuts';
 import { useReminders } from './lib/reminders';
 import { useTheme } from './lib/theme';
+import { useUpdate } from './lib/update';
 
 export type View = 'today' | 'pipeline' | 'ideas' | 'calendar' | 'library' | 'insights' | 'profile' | 'settings';
 export type Route = { view: View } | { view: 'card'; id: string; step?: string };
@@ -33,7 +34,8 @@ const NAV: { id: View; label: string; icon: IconName; group: 'create' | 'grow' }
 ];
 
 export function App() {
-  const { data, ready, keyStatus, addCard, addLib } = useStore();
+  const { data, ready, keyStatus, addCard, addLib, setLastVersion } = useStore();
+  const update = useUpdate();
   const toast = useToast();
   const [route, setRoute] = useState<Route>({ view: 'today' });
   const [history, setHistory] = useState<Route[]>([]);
@@ -52,6 +54,12 @@ export function App() {
     toast(item.kind === 'hook' ? 'Hook saved to swipe file' : 'Idea captured', item.kind === 'hook' ? undefined : { label: 'View', run: () => nav({ view: 'pipeline' }) });
   }));
   useEffect(() => { window.kova.setQuickCapture(data.settings.quickCapture); }, [data.settings.quickCapture]);
+  // "What's new" after an update
+  useEffect(() => {
+    if (!ready || !update.current) return;
+    if (data.lastVersion && data.lastVersion !== update.current) toast(`Updated to Kova Studio ${update.current}`, { label: "What's new", run: () => window.kova.openExternal(`https://github.com/venukumaraitech/kova-creator-studio/releases/tag/v${update.current}`) });
+    if (data.lastVersion !== update.current) setLastVersion(update.current);
+  }, [ready, update.current]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -111,6 +119,16 @@ export function App() {
           ))}
         </nav>
         <div className="sidebar-foot">
+          {(update.state === 'ready' || update.state === 'available' || update.state === 'downloading') && (
+            <button className={cx('update-pill', update.state)} onClick={() => (update.state === 'downloading' ? nav({ view: 'settings' }) : update.install())}>
+              <Icon name={update.state === 'downloading' ? 'download' : 'refresh'} size={15} />
+              <div>
+                <b>{update.state === 'ready' ? 'Restart to update' : update.state === 'available' ? `Version ${update.version} is out` : `Downloading ${update.version}`}</b>
+                <span>{update.state === 'ready' ? `Kova Studio ${update.version} is ready` : update.state === 'available' ? 'Click to download' : `${update.percent ?? 0}%`}</span>
+              </div>
+              {update.state === 'downloading' && <i className="update-bar" style={{ width: `${update.percent ?? 0}%` }} />}
+            </button>
+          )}
           {needsKey && (
             <button className="setup-nudge" onClick={() => nav({ view: 'settings' })}>
               <Icon name="key" size={15} /><div><b>Connect AI</b><span>Add your free NVIDIA key</span></div>

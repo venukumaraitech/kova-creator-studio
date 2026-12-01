@@ -21,6 +21,7 @@ interface Store {
   deleteLib(id: string): LibItem | undefined;
   restoreLib(item: LibItem): void;
   duplicateCard(id: string): Card | undefined;
+  setLastVersion(v: string): void;
   replaceAll(d: AppData): void;
 }
 
@@ -128,6 +129,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setData(d => ({ ...d, library: d.library.filter(x => x.id !== id) }));
       return it;
     },
+    setLastVersion: v => setData(d => ({ ...d, lastVersion: v })),
     restoreLib: it => setData(d => ({ ...d, library: [it, ...d.library] })),
     duplicateCard: id => {
       const src = data.cards.find(c => c.id === id);

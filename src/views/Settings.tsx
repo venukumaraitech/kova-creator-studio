@@ -3,9 +3,12 @@ import { useStore } from '../lib/store';
 import { MODEL_PRESETS, VISION_PRESETS, NVIDIA_URL, defaultData, type AppData } from '../lib/types';
 import { Button, Field, Spinner, Toggle, useToast } from '../components/ui';
 import { Icon } from '../components/Icon';
+import { Markdown } from '../components/Markdown';
 import { speak } from '../lib/reminders';
 import { cx } from '../lib/util';
 import { APP_NAME } from '../lib/brand';
+import { useUpdate } from '../lib/update';
+import { relDay } from '../lib/util';
 
 export function KeySetup({ onDone }: { onDone?: () => void }) {
   const { data, setSettings, keyStatus, refreshKeys } = useStore();
@@ -140,7 +143,39 @@ export function SettingsView() {
           <Button variant="danger" onClick={() => { if (confirm('Delete all cards and settings? Export a backup first if you want to keep anything.')) replaceAll({ ...defaultData(), onboarded: true, profile: data.profile }); }}>Clear all cards</Button>
         </div>
       </section>
+      <UpdatesPanel />
       <p className="muted center small">{APP_NAME} {info?.version}</p>
     </div>
+  );
+}
+
+function UpdatesPanel() {
+  const u = useUpdate();
+  const busy = u.state === 'checking' || u.state === 'downloading';
+  const line = {
+    idle: 'Kova checks for new versions automatically when it starts and every few hours.',
+    checking: 'Checking for updates…',
+    none: `You're on the latest version.${u.checkedAt ? ` Checked ${relDay(u.checkedAt).toLowerCase()}.` : ''}`,
+    available: `Version ${u.version} is available. ${u.selfUpdate === false && window.kova.platform === 'darwin' ? 'On Mac, download it and replace the app in Applications.' : ''}`,
+    downloading: `Downloading version ${u.version}… ${u.percent ?? 0}%`,
+    ready: `Version ${u.version} is downloaded. Restart Kova to finish — your work is saved.`,
+    error: `Couldn't check for updates: ${u.error || 'unknown error'}. Check your internet connection.`,
+    dev: 'Updates are delivered to the installed app. This is a development build.',
+  }[u.state];
+  return (
+    <section className="panel pad">
+      <h3><Icon name="refresh" size={16} /> Updates</h3>
+      <div className="setting-row">
+        <div><b>Version {u.current}</b><span>{line}</span></div>
+        <div className="row-gap">
+          {u.state === 'ready' && <Button variant="primary" icon="refresh" onClick={u.install}>Restart & update</Button>}
+          {u.state === 'available' && <Button variant="primary" icon="download" onClick={u.install}>Download</Button>}
+          {u.state !== 'ready' && u.state !== 'available' && <Button icon="refresh" disabled={busy} onClick={u.check}>{busy ? <Spinner /> : 'Check now'}</Button>}
+        </div>
+      </div>
+      {u.state === 'downloading' && <div className="mini-progress" style={{ marginTop: 10 }}><span style={{ width: `${u.percent ?? 0}%` }} /></div>}
+      {u.notes && (u.state === 'ready' || u.state === 'available') && <div className="release-notes"><h4>What's new in {u.version}</h4><Markdown text={u.notes} /></div>}
+      <p className="meta" style={{ margin: '10px 0 0' }}><a onClick={() => window.kova.openExternal('https://github.com/venukumaraitech/kova-creator-studio/releases')}>All releases and changelogs →</a></p>
+    </section>
   );
 }

@@ -96,6 +96,7 @@ export interface AppData {
   cards: Card[];
   library: LibItem[];
   reminded: Record<string, number>;
+  lastVersion?: string;
 }
 
 export const NVIDIA_URL = 'https://integrate.api.nvidia.com/v1';

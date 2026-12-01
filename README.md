@@ -61,6 +61,17 @@ npm run dev        # hot-reload development
 npm start          # production build, run locally
 ```
 
+## Releases & automatic updates
+
+Download the latest installers from **[Releases](https://github.com/venukumaraitech/kova-creator-studio/releases/latest)**.
+
+To ship an update:
+1. Bump `version` in `package.json` and add a section to `CHANGELOG.md`.
+2. Commit, then tag and push: `git tag v0.5.1 && git push origin main v0.5.1`.
+3. GitHub Actions builds Windows, Mac and Linux and publishes the Release with your changelog as notes.
+
+Installed apps check for updates at startup and every 4 hours. Windows and Linux download in the background and show **Restart to update**. Mac apps show **New version available** with a download link, because Apple only allows self-updating for signed apps.
+
 ## Build installers
 
 ```bash
